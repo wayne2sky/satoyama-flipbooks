@@ -1,0 +1,2289 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>探探里山永續基地互動手冊與繪本展示</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC / Noto Serif TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+            serif: ['"Noto Serif TC"', 'serif'],
+          },
+          colors: {
+            paper: {
+              50: '#FCFBF8',
+              100: '#F7F5F0',
+              200: '#EAE4D8',
+              300: '#D8CEBC',
+            },
+            forest: {
+              700: '#2D5A43',
+              800: '#1E3A2F',
+              900: '#142921',
+            },
+            amberwood: {
+              400: '#D9A05B',
+              500: '#B47B44',
+              600: '#946233',
+            },
+            warmgray: {
+              600: '#5C5852',
+              700: '#43403B',
+              800: '#2E2C29',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* 里山自然永續紙張背景紋理與基本排版 */
+    body {
+      background-color: #F7F5F0;
+      background-image: radial-gradient(rgba(30, 58, 47, 0.045) 1px, transparent 0);
+      background-size: 24px 24px;
+      color: #2E2C29;
+      overflow-x: hidden;
+    }
+
+    /* 3D 翻頁書核心樣式 */
+    .book-stage {
+      perspective: 2200px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .book-container {
+      position: relative;
+      transform-style: preserve-3d;
+      transition: width 0.35s ease, height 0.35s ease;
+    }
+
+    /* 雙頁模式：靜態底層與翻頁層 */
+    .book-spread {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      transform-style: preserve-3d;
+      box-shadow: 0 22px 45px -12px rgba(20, 38, 32, 0.28), 0 8px 18px -6px rgba(20, 38, 32, 0.14);
+      border-radius: 6px;
+      background: #FAF8F5;
+    }
+
+    .page-half {
+      position: relative;
+      width: 50%;
+      height: 100%;
+      overflow: hidden;
+      background: #FFFFFF;
+    }
+
+    .page-half.left-base {
+      border-radius: 6px 0 0 6px;
+      border-right: 1px solid rgba(0, 0, 0, 0.06);
+      cursor: pointer;
+    }
+
+    .page-half.right-base {
+      border-radius: 0 6px 6px 0;
+      cursor: pointer;
+    }
+
+    /* 可翻動的書頁片 (Sheet) */
+    .flip-sheet {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 50%;
+      height: 100%;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      transition: transform 0.72s cubic-bezier(0.645, 0.045, 0.355, 1);
+      cursor: pointer;
+    }
+
+    .flip-sheet.flipped {
+      transform: rotateY(-180deg);
+    }
+
+    .sheet-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+      background: #FFFFFF;
+    }
+
+    .sheet-front {
+      border-radius: 0 6px 6px 0;
+    }
+
+    .sheet-back {
+      transform: rotateY(180deg);
+      border-radius: 6px 0 0 6px;
+    }
+
+    /* 書脊擬真陰影漸層 */
+    .spine-shadow-left {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(to left, rgba(20, 38, 32, 0.16) 0%, rgba(20, 38, 32, 0.05) 6%, rgba(20, 38, 32, 0) 16%);
+      z-index: 10;
+    }
+
+    .spine-shadow-right {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(to right, rgba(20, 38, 32, 0.16) 0%, rgba(20, 38, 32, 0.05) 6%, rgba(20, 38, 32, 0) 16%);
+      z-index: 10;
+    }
+
+    /* 單頁模式翻頁動畫 */
+    .single-page-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #FFFFFF;
+      box-shadow: 0 20px 40px -12px rgba(20, 38, 32, 0.25);
+      transition: transform 0.32s ease, opacity 0.32s ease;
+      cursor: pointer;
+    }
+
+    .single-page-card.turning-next {
+      transform: rotateY(-16deg) scale(0.97);
+      opacity: 0.75;
+    }
+
+    .single-page-card.turning-prev {
+      transform: rotateY(16deg) scale(0.97);
+      opacity: 0.75;
+    }
+
+    /* 原生全螢幕與備援滿版模式樣式 */
+    #preview-section:fullscreen,
+    #preview-section.pseudo-fullscreen {
+      background-color: #142921;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    #preview-section.pseudo-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      max-width: none !important;
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0 !important;
+      border: none !important;
+      margin: 0 !important;
+    }
+
+    #preview-section:fullscreen .fs-light-text,
+    #preview-section.pseudo-fullscreen .fs-light-text {
+      color: #FCFBF8 !important;
+    }
+
+    #preview-section:fullscreen .fs-muted-text,
+    #preview-section.pseudo-fullscreen .fs-muted-text {
+      color: #D8CEBC !important;
+    }
+
+    #preview-section:fullscreen .fs-divider,
+    #preview-section.pseudo-fullscreen .fs-divider {
+      border-color: rgba(217, 160, 91, 0.28) !important;
+    }
+
+    #preview-section:fullscreen .fs-toolbar,
+    #preview-section.pseudo-fullscreen .fs-toolbar {
+      background-color: rgba(30, 58, 47, 0.92);
+      border-color: rgba(217, 160, 91, 0.35);
+      color: #FCFBF8;
+    }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #EFECE6;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C4BBA9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #9E9481;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-forest-700 selection:text-paper-50">
+
+  <!-- 頂部通知 Toast 容器 -->
+  <div id="toast-container" class="fixed top-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- 自訂確認對話框 Modal (取代原生 confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="bg-paper-50 border border-paper-200 rounded-2xl shadow-2xl max-w-md w-full p-6 transform transition-all">
+      <h3 id="confirm-title" class="text-lg font-bold text-forest-900 mb-2">確認操作</h3>
+      <p id="confirm-message" class="text-sm text-warmgray-600 mb-6 leading-relaxed"></p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-warmgray-700 bg-paper-200 hover:bg-paper-300 transition">取消</button>
+        <button id="confirm-ok-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-white bg-red-700 hover:bg-red-800 transition">確定執行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       區塊一：頂部目錄區（書架與分類導覽）
+  ====================================================================== -->
+  <header class="bg-paper-50/95 border-b border-paper-200 shadow-sm relative overflow-hidden">
+    <div class="h-1.5 w-full bg-gradient-to-r from-forest-800 via-forest-700 to-amberwood-500"></div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <!-- 標題與分類篩選列 -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-paper-200">
+        <div>
+          <div class="inline-flex items-center gap-2 text-xs font-semibold tracking-widest uppercase text-amberwood-500 mb-1.5">
+            <span class="w-2 h-2 rounded-full bg-amberwood-500"></span>
+            水里里山生態廊道｜數位繪本與永續手冊閱讀館
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-serif font-bold text-forest-800 tracking-tight">
+            探探里山永續基地互動手冊與繪本展示
+          </h1>
+          <p class="text-sm text-warmgray-600 mt-1.5">
+            典藏里山生態、食農教育與農村文化數位讀本，點選書架作品即可開啟擬真 3D 翻頁與全螢幕沉浸閱讀。
+          </p>
+        </div>
+
+        <!-- 分類篩選按鈕 -->
+        <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="作品分類篩選">
+          <button type="button" data-filter="all" class="filter-btn px-4 py-2 rounded-xl text-sm font-medium transition active:scale-95 shadow-sm bg-forest-800 text-paper-50">
+            全部作品
+          </button>
+          <button type="button" data-filter="互動手冊" class="filter-btn px-4 py-2 rounded-xl text-sm font-medium transition active:scale-95 bg-paper-100 text-warmgray-700 hover:bg-paper-200">
+            互動手冊
+          </button>
+          <button type="button" data-filter="生態繪本" class="filter-btn px-4 py-2 rounded-xl text-sm font-medium transition active:scale-95 bg-paper-100 text-warmgray-700 hover:bg-paper-200">
+            生態繪本
+          </button>
+        </div>
+      </div>
+
+      <!-- 卡片式書架 -->
+      <div class="mt-6">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-warmgray-700 flex items-center gap-2">
+            <svg class="w-4 h-4 text-amberwood-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            永續基地館藏目錄
+            <span id="catalog-count" class="text-xs font-medium text-forest-800 bg-paper-200 px-2.5 py-0.5 rounded-full">0 本</span>
+          </h2>
+          <a href="#admin-section" class="text-xs font-medium text-amberwood-600 hover:text-forest-800 underline underline-offset-4 transition">
+            前往管理者預覽與設定專區 ↓
+          </a>
+        </div>
+
+        <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- 由 JavaScript 動態渲染書籍卡片 -->
+        </div>
+
+        <div id="catalog-empty" class="hidden text-center py-10 bg-paper-100/70 rounded-2xl border border-dashed border-paper-300">
+          <p class="text-warmgray-600 text-sm">此分類目前沒有上架的作品。</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       區塊二：中央翻頁預覽區（互動閱讀器）
+  ====================================================================== -->
+  <main class="flex-1 py-8 sm:py-10 px-4 sm:px-6 lg:px-8">
+    <section id="preview-section" class="max-w-6xl mx-auto bg-paper-50/90 border border-paper-200 rounded-3xl shadow-lg p-4 sm:p-6 lg:p-8 transition-colors">
+      <!-- 書籍資訊標題欄 -->
+      <div class="w-full flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-paper-200/80 fs-divider mb-5">
+        <div class="flex-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2 mb-1.5">
+            <span id="active-book-type" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-forest-800 text-paper-50">互動手冊</span>
+            <span id="active-book-spec" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amberwood-400/20 text-amberwood-600 border border-amberwood-400/30">A4 規格</span>
+            <span id="active-book-preview-badge" class="hidden px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amberwood-500 text-paper-50">本機預覽模式</span>
+          </div>
+          <h2 id="active-book-title" class="text-xl sm:text-2xl font-serif font-bold text-forest-800 fs-light-text">
+            載入中...
+          </h2>
+          <p id="active-book-desc" class="text-xs sm:text-sm text-warmgray-600 mt-1 fs-muted-text"></p>
+
+          <!-- 計畫補助單位、執行單位與發行單位資訊欄 -->
+          <div id="active-book-units" class="hidden flex flex-wrap items-center gap-x-5 gap-y-1.5 mt-3 pt-2.5 border-t border-paper-200/70 fs-divider text-xs text-warmgray-600 fs-muted-text">
+            <!-- 由 JavaScript 動態渲染單位資訊 -->
+          </div>
+        </div>
+
+        <!-- 顯眼的全螢幕切換按鈕 -->
+        <div class="flex items-center gap-2 self-start shrink-0">
+          <button id="fullscreen-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-forest-800 hover:bg-forest-700 text-paper-50 text-sm font-semibold shadow-md transition active:scale-95">
+            <svg id="fs-icon-enter" class="w-4 h-4 text-amberwood-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+            <svg id="fs-icon-exit" class="w-4 h-4 text-amberwood-400 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 9L4 4m0 0v5m0-5h5m6 5l5-5m0 0v5m0-5h-5M9 15l-5 5m0 0v-5m0 5h5m6-5l5 5m0 0v-5m0 5h-5"/></svg>
+            <span id="fullscreen-btn-text">開啟全螢幕</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3D 書本展示舞台 -->
+      <div id="book-stage" class="book-stage w-full flex-1 flex items-center justify-center py-2 sm:py-4 min-h-[340px] sm:min-h-[460px] relative">
+        <!-- 左側快捷翻頁箭頭 (桌機) -->
+        <button id="stage-prev-btn" type="button" aria-label="上一頁" class="hidden md:flex items-center justify-center w-11 h-11 rounded-full bg-paper-50/90 hover:bg-white text-forest-900 shadow-md border border-paper-200 absolute left-1 lg:left-2 z-20 transition disabled:opacity-30 disabled:cursor-not-allowed">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+
+        <!-- 動態尺寸書本容器 -->
+        <div id="book-container" class="book-container mx-auto">
+          <!-- 由 JavaScript 根據單頁/雙頁模式動態渲染 -->
+        </div>
+
+        <!-- 右側快捷翻頁箭頭 (桌機) -->
+        <button id="stage-next-btn" type="button" aria-label="下一頁" class="hidden md:flex items-center justify-center w-11 h-11 rounded-full bg-paper-50/90 hover:bg-white text-forest-900 shadow-md border border-paper-200 absolute right-1 lg:right-2 z-20 transition disabled:opacity-30 disabled:cursor-not-allowed">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+
+      <!-- 預覽底部控制工具列 -->
+      <div class="fs-toolbar w-full mt-5 bg-paper-100/90 border border-paper-200 rounded-2xl px-4 py-3.5 space-y-3">
+        <!-- 清晰的閱讀頁碼進度條 -->
+        <div class="w-full flex items-center gap-3">
+          <div class="flex-1 h-2 bg-paper-200 rounded-full overflow-hidden">
+            <div id="reading-progress-bar" class="h-full bg-gradient-to-r from-forest-700 to-amberwood-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+          <span id="reading-progress-percent" class="text-xs font-semibold text-amberwood-600 fs-muted-text w-10 text-right">0%</span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <!-- 翻頁按鈕組 -->
+          <div class="flex items-center gap-2">
+            <button id="prev-page-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-paper-200 active:scale-95 text-forest-900 text-sm font-medium border border-paper-300 shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+              上一頁
+            </button>
+            <button id="next-page-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-paper-200 active:scale-95 text-forest-900 text-sm font-medium border border-paper-300 shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+              下一頁
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+
+          <!-- 目前頁碼顯示 -->
+          <div id="page-indicator" class="text-sm font-semibold tracking-wide text-forest-900 fs-light-text">
+            第 1-2 頁 / 共 6 頁
+          </div>
+
+          <!-- 檢視模式切換 (單頁 / 雙頁跨頁) -->
+          <div class="flex items-center gap-2">
+            <button id="view-mode-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-paper-200 active:scale-95 text-forest-900 text-sm font-medium border border-paper-300 shadow-sm transition">
+              <svg class="w-4 h-4 text-amberwood-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+              <span id="view-mode-text">切換為單頁</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 操作提示 -->
+      <p class="text-center text-xs text-warmgray-600 mt-3 fs-muted-text">
+        支援點擊書頁、鍵盤左右方向鍵（← / →）或手機左右滑動翻頁
+      </p>
+    </section>
+  </main>
+
+  <!-- =====================================================================
+       區塊三：最下方管理者專區（密碼保護・本機預覽與 meta.json 匯出工具）
+  ====================================================================== -->
+  <section id="admin-section" class="bg-forest-800 text-paper-50 border-t-4 border-amberwood-500 mt-8">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+          <div class="inline-flex items-center gap-2 text-xs font-semibold tracking-widest uppercase text-amberwood-400 mb-1">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            Satoyama Base Admin Portal
+          </div>
+          <h2 class="text-2xl font-serif font-bold text-paper-50">探探里山管理者預覽與設定工具</h2>
+          <p class="text-sm text-paper-300 mt-1">
+            提供新書上架前的<strong>本機翻頁預覽</strong>與 <strong>meta.json 設定檔匯出</strong>；正式上架請將圖片與匯出的 <code class="px-1.5 py-0.5 rounded bg-forest-900/80 text-amberwood-400 text-xs">meta.json</code> 放入對應資料夾並執行 <code class="px-1.5 py-0.5 rounded bg-forest-900/80 text-amberwood-400 text-xs">python build_catalog.py</code>。
+          </p>
+        </div>
+
+        <!-- 已解鎖時顯示登出按鈕 -->
+        <button id="admin-logout-btn" type="button" class="hidden inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-paper-50/10 hover:bg-paper-50/20 border border-paper-300/30 text-sm font-medium text-paper-50 transition self-start sm:self-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          鎖定並登出管理模式
+        </button>
+      </div>
+
+      <!-- 狀態 A：鎖定介面 -->
+      <div id="admin-locked-view" class="bg-forest-900/70 border border-forest-700 rounded-2xl p-6 sm:p-8 max-w-lg">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-10 h-10 rounded-xl bg-amberwood-500/20 border border-amberwood-400/30 flex items-center justify-center text-amberwood-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+          </div>
+          <div>
+            <h3 class="font-bold text-paper-50">管理專區目前為鎖定狀態</h3>
+            <p class="text-xs text-paper-300">請輸入管理者密碼以解鎖本機預覽與 meta.json 匯出工具。</p>
+          </div>
+        </div>
+        <form id="admin-login-form" class="flex flex-col sm:flex-row gap-3">
+          <input
+            id="admin-password-input"
+            type="password"
+            autocomplete="off"
+            placeholder="請輸入管理者密碼"
+            class="flex-1 px-4 py-2.5 rounded-xl bg-forest-900 border border-forest-700 text-paper-50 placeholder-paper-300/60 focus:outline-none focus:ring-2 focus:ring-amberwood-400 text-sm"
+            required
+          />
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-amberwood-500 hover:bg-amberwood-400 text-paper-50 font-semibold text-sm shadow transition active:scale-95">
+            解鎖管理專區
+          </button>
+        </form>
+        <p id="admin-login-error" class="hidden text-xs text-red-300 mt-2.5">密碼錯誤，請重新輸入。</p>
+      </div>
+
+      <!-- 狀態 B：解鎖後的管理介面 -->
+      <div id="admin-unlocked-view" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 左側：本機預覽與匯出 meta.json 設定表單 -->
+        <div class="lg:col-span-7 bg-paper-50 text-warmgray-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+          <div class="flex items-center justify-between gap-2 pb-3 border-b border-paper-200 mb-5">
+            <h3 class="text-lg font-serif font-bold text-forest-900 flex items-center gap-2">
+              <svg class="w-5 h-5 text-forest-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              <span id="form-mode-title">本機翻頁預覽與 meta.json 產生器</span>
+            </h3>
+            <button id="cancel-edit-btn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-paper-200 hover:bg-paper-300 text-xs font-semibold text-warmgray-700 transition">
+              取消編輯
+            </button>
+          </div>
+
+          <form id="upload-book-form" class="space-y-4">
+            <!-- 作品名稱 -->
+            <div>
+              <label for="book-title-input" class="block text-sm font-semibold text-forest-900 mb-1">作品名稱 <span class="text-red-600">*</span></label>
+              <input id="book-title-input" type="text" required placeholder="例如：2026 水里生態導覽手冊" class="w-full px-3.5 py-2.5 rounded-xl border border-paper-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-forest-700" />
+            </div>
+
+            <!-- 作品類型 & 頁面規格 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-semibold text-forest-900 mb-1.5">作品類型 <span class="text-red-600">*</span></label>
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="cursor-pointer">
+                    <input type="radio" name="book-type" value="互動手冊" checked class="peer sr-only" />
+                    <div class="text-center py-2 px-3 rounded-xl border border-paper-300 bg-white text-sm font-medium peer-checked:bg-forest-800 peer-checked:text-paper-50 peer-checked:border-forest-800 transition">
+                      互動手冊
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="book-type" value="生態繪本" class="peer sr-only" />
+                    <div class="text-center py-2 px-3 rounded-xl border border-paper-300 bg-white text-sm font-medium peer-checked:bg-forest-800 peer-checked:text-paper-50 peer-checked:border-forest-800 transition">
+                      生態繪本
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-sm font-semibold text-forest-900 mb-1.5">頁面規格 <span class="text-red-600">*</span></label>
+                <div class="grid grid-cols-3 gap-2">
+                  <label class="cursor-pointer">
+                    <input type="radio" name="book-spec" value="A4" checked class="peer sr-only" />
+                    <div class="text-center py-2 px-2 rounded-xl border border-paper-300 bg-white text-xs sm:text-sm font-medium peer-checked:bg-forest-800 peer-checked:text-paper-50 peer-checked:border-forest-800 transition">
+                      A4
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="book-spec" value="A5" class="peer sr-only" />
+                    <div class="text-center py-2 px-2 rounded-xl border border-paper-300 bg-white text-xs sm:text-sm font-medium peer-checked:bg-forest-800 peer-checked:text-paper-50 peer-checked:border-forest-800 transition">
+                      A5
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="book-spec" value="正方形" class="peer sr-only" />
+                    <div class="text-center py-2 px-2 rounded-xl border border-paper-300 bg-white text-xs sm:text-sm font-medium peer-checked:bg-forest-800 peer-checked:text-paper-50 peer-checked:border-forest-800 transition">
+                      正方形
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 作品簡短說明 -->
+            <div>
+              <label for="book-desc-input" class="block text-sm font-semibold text-forest-900 mb-1">作品簡短說明</label>
+              <input id="book-desc-input" type="text" placeholder="簡短介紹這本手冊或繪本的內容主題（將寫入 meta.json）" class="w-full px-3.5 py-2.5 rounded-xl border border-paper-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-forest-700" />
+            </div>
+
+            <!-- 計畫補助單位、執行單位、發行單位 -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              <div>
+                <label for="book-subsidy-input" class="block text-xs sm:text-sm font-semibold text-forest-900 mb-1">計畫補助單位</label>
+                <input id="book-subsidy-input" type="text" placeholder="例如：農業部農村水保署" class="w-full px-3 py-2.5 rounded-xl border border-paper-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-forest-700" />
+              </div>
+              <div>
+                <label for="book-executing-input" class="block text-xs sm:text-sm font-semibold text-forest-900 mb-1">執行單位</label>
+                <input id="book-executing-input" type="text" placeholder="例如：探探里山永續基地" class="w-full px-3 py-2.5 rounded-xl border border-paper-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-forest-700" />
+              </div>
+              <div>
+                <label for="book-publishing-input" class="block text-xs sm:text-sm font-semibold text-forest-900 mb-1">發行單位</label>
+                <input id="book-publishing-input" type="text" placeholder="例如：水里里山推廣團隊" class="w-full px-3 py-2.5 rounded-xl border border-paper-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-forest-700" />
+              </div>
+            </div>
+
+            <!-- 對應 build_catalog.py 的建議資料夾路徑提示 -->
+            <div class="rounded-xl bg-paper-100 border border-paper-200 px-3.5 py-2.5 text-xs text-warmgray-700 flex flex-wrap items-center gap-1.5">
+              <span class="font-semibold text-forest-800">建議資料夾路徑：</span>
+              <code id="folder-path-hint" class="px-1.5 py-0.5 rounded bg-white border border-paper-200 text-forest-900 font-mono break-all">books/互動手冊_A4_書名/meta.json</code>
+            </div>
+
+            <!-- 批次上傳圖片與資料夾拖曳區 -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-sm font-semibold text-forest-900">
+                  批次載入頁面圖片／資料夾
+                  <span class="text-xs font-normal text-warmgray-600">（本機預覽必填；僅匯出 meta.json 可免選圖片）</span>
+                </label>
+                <span id="draft-pages-count" class="text-xs text-warmgray-600 shrink-0">已選取 0 頁</span>
+              </div>
+
+              <div id="drop-zone" class="border-2 border-dashed border-paper-300 hover:border-forest-700 bg-paper-100/70 rounded-2xl p-6 text-center cursor-pointer transition">
+                <input id="page-files-input" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden" />
+                <input id="folder-files-input" type="file" webkitdirectory directory multiple class="hidden" />
+                <svg class="w-9 h-9 mx-auto text-forest-700 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                <p class="text-sm font-medium text-forest-900">將多張圖片或整個資料夾拖曳至此，或選擇下方載入方式</p>
+                <p class="text-xs text-warmgray-600 mt-1 mb-4">支援 JPG、PNG、WebP 格式（讀取資料夾將自動解析名稱並依檔名順序排列）</p>
+                <div class="flex flex-wrap items-center justify-center gap-2.5">
+                  <button id="select-files-btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-paper-200 border border-paper-300 text-forest-900 text-xs sm:text-sm font-semibold shadow-sm transition">
+                    <svg class="w-4 h-4 text-forest-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    選取多張圖片
+                  </button>
+                  <button id="select-folder-btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amberwood-500 hover:bg-amberwood-600 text-paper-50 text-xs sm:text-sm font-semibold shadow-sm transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+                    讀取整個資料夾
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 已選圖片縮圖預覽與排序控制 -->
+            <div id="draft-preview-wrapper" class="hidden space-y-3 pt-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-warmgray-700">頁面順序預覽與微調</span>
+                <div class="flex items-center gap-2">
+                  <button id="sort-by-name-btn" type="button" class="px-3 py-1.5 rounded-lg bg-paper-200 hover:bg-paper-300 text-xs font-medium text-forest-900 transition">
+                    依檔名排序
+                  </button>
+                  <button id="clear-draft-pages-btn" type="button" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-xs font-medium text-red-700 transition">
+                    清空圖片
+                  </button>
+                </div>
+              </div>
+              <div id="draft-pages-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-72 overflow-y-auto p-1">
+                <!-- 動態渲染待預覽頁面縮圖 -->
+              </div>
+            </div>
+
+            <!-- 操作按鈕組：本機預覽 & 匯出 meta.json 設定檔 -->
+            <div class="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button id="save-book-btn" type="submit" class="w-full py-3 px-4 rounded-xl bg-forest-800 hover:bg-forest-900 text-paper-50 font-semibold text-sm shadow-md transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 text-amberwood-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                <span id="save-book-btn-text">套用本機翻頁預覽</span>
+              </button>
+
+              <button id="export-meta-btn" type="button" class="w-full py-3 px-4 rounded-xl bg-amberwood-500 hover:bg-amberwood-600 text-paper-50 font-semibold text-sm shadow-md transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                <span>匯出 meta.json 設定檔</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- 右側：目前書架與本機預覽清單 -->
+        <div class="lg:col-span-5 bg-forest-900/60 border border-forest-700 rounded-2xl p-5 sm:p-6 flex flex-col">
+          <div class="flex items-center justify-between gap-2 pb-3 border-b border-forest-700 mb-4">
+            <h3 class="text-lg font-serif font-bold text-paper-50">目前書架與預覽清單</h3>
+            <button id="restore-demo-btn" type="button" class="px-3 py-1.5 rounded-lg bg-paper-50/10 hover:bg-paper-50/20 text-xs font-medium text-paper-200 border border-paper-300/20 transition">
+              重載目錄／還原示範
+            </button>
+          </div>
+
+          <div id="admin-books-list" class="space-y-3 flex-1 overflow-y-auto max-h-[580px] pr-1">
+            <!-- 由 JavaScript 動態渲染管理清單 -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 頁尾 -->
+  <footer class="bg-forest-900 border-t border-forest-800 text-paper-300/80 text-xs py-5 text-center px-4">
+    探探里山永續基地互動手冊與繪本展示 &copy; 2026 水里里山生態廊道 — 靜態數位館藏架構（支援 GitHub Pages 公開閱覽與本機預覽工具）。
+  </footer>
+
+  <!-- =====================================================================
+       應用程式核心腳本 (books.json 靜態目錄載入 + 內建 SVG 示範備援 + 3D 翻頁引擎)
+  ====================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =================================================================
+         1. 常數、規格設定與應用程式狀態
+      ================================================================= */
+      const ADMIN_PASSCODE = '545366';
+      const HIDDEN_DEMOS_KEY = 'satoyama_hidden_demos_v2';
+
+      // 三種頁面規格的單頁寬高比 (width / height)
+      const SPEC_CONFIG = {
+        'A4': { ratio: 210 / 297, label: 'A4 規格 (直式)' },
+        'A5': { ratio: 148 / 210, label: 'A5 規格 (輕巧直式)' },
+        '正方形': { ratio: 1, label: '正方形規格 (1:1)' }
+      };
+
+      const state = {
+        catalogRawBooks: [],   // 由 fetch('./books.json') 載入的正式館藏清單
+        previewBooks: [],      // 管理者於目前頁面新增／修改的本機暫存預覽作品
+        books: [],             // 合併後的目前顯示作品清單
+        activeFilter: 'all',
+        activeBookId: null,
+        viewMode: window.innerWidth < 768 ? 'single' : 'spread', // 'spread' | 'single'
+        currentSpread: 0,
+        currentSinglePage: 0,
+        isAdminUnlocked: false,
+        isPseudoFullscreen: false,
+        hiddenDemoIds: [],
+        hiddenCatalogIds: [],
+        editingBookId: null,
+        editingSourceId: null,
+        editingCreatedAt: null,
+        draftPages: [], // { file, name, url }
+        objectUrls: [],
+        confirmCallback: null
+      };
+
+      /* =================================================================
+         2. DOM 元素參照
+      ================================================================= */
+      const el = {
+        toastContainer: document.getElementById('toast-container'),
+        confirmModal: document.getElementById('confirm-modal'),
+        confirmTitle: document.getElementById('confirm-title'),
+        confirmMessage: document.getElementById('confirm-message'),
+        confirmCancelBtn: document.getElementById('confirm-cancel-btn'),
+        confirmOkBtn: document.getElementById('confirm-ok-btn'),
+
+        filterBtns: document.querySelectorAll('.filter-btn'),
+        catalogCount: document.getElementById('catalog-count'),
+        catalogGrid: document.getElementById('catalog-grid'),
+        catalogEmpty: document.getElementById('catalog-empty'),
+
+        previewSection: document.getElementById('preview-section'),
+        activeBookType: document.getElementById('active-book-type'),
+        activeBookSpec: document.getElementById('active-book-spec'),
+        activeBookPreviewBadge: document.getElementById('active-book-preview-badge'),
+        activeBookTitle: document.getElementById('active-book-title'),
+        activeBookDesc: document.getElementById('active-book-desc'),
+        activeBookUnits: document.getElementById('active-book-units'),
+        fullscreenBtn: document.getElementById('fullscreen-btn'),
+        fullscreenBtnText: document.getElementById('fullscreen-btn-text'),
+        fsIconEnter: document.getElementById('fs-icon-enter'),
+        fsIconExit: document.getElementById('fs-icon-exit'),
+
+        bookStage: document.getElementById('book-stage'),
+        bookContainer: document.getElementById('book-container'),
+        pageIndicator: document.getElementById('page-indicator'),
+        readingProgressBar: document.getElementById('reading-progress-bar'),
+        readingProgressPercent: document.getElementById('reading-progress-percent'),
+        prevPageBtn: document.getElementById('prev-page-btn'),
+        nextPageBtn: document.getElementById('next-page-btn'),
+        stagePrevBtn: document.getElementById('stage-prev-btn'),
+        stageNextBtn: document.getElementById('stage-next-btn'),
+        viewModeBtn: document.getElementById('view-mode-btn'),
+        viewModeText: document.getElementById('view-mode-text'),
+
+        adminLockedView: document.getElementById('admin-locked-view'),
+        adminUnlockedView: document.getElementById('admin-unlocked-view'),
+        adminLoginForm: document.getElementById('admin-login-form'),
+        adminPasswordInput: document.getElementById('admin-password-input'),
+        adminLoginError: document.getElementById('admin-login-error'),
+        adminLogoutBtn: document.getElementById('admin-logout-btn'),
+
+        formModeTitle: document.getElementById('form-mode-title'),
+        cancelEditBtn: document.getElementById('cancel-edit-btn'),
+        uploadBookForm: document.getElementById('upload-book-form'),
+        bookTitleInput: document.getElementById('book-title-input'),
+        bookDescInput: document.getElementById('book-desc-input'),
+        bookSubsidyInput: document.getElementById('book-subsidy-input'),
+        bookExecutingInput: document.getElementById('book-executing-input'),
+        bookPublishingInput: document.getElementById('book-publishing-input'),
+        folderPathHint: document.getElementById('folder-path-hint'),
+        dropZone: document.getElementById('drop-zone'),
+        pageFilesInput: document.getElementById('page-files-input'),
+        folderFilesInput: document.getElementById('folder-files-input'),
+        selectFilesBtn: document.getElementById('select-files-btn'),
+        selectFolderBtn: document.getElementById('select-folder-btn'),
+        draftPagesCount: document.getElementById('draft-pages-count'),
+        draftPreviewWrapper: document.getElementById('draft-preview-wrapper'),
+        draftPagesGrid: document.getElementById('draft-pages-grid'),
+        sortByNameBtn: document.getElementById('sort-by-name-btn'),
+        clearDraftPagesBtn: document.getElementById('clear-draft-pages-btn'),
+        saveBookBtn: document.getElementById('save-book-btn'),
+        saveBookBtnText: document.getElementById('save-book-btn-text'),
+        exportMetaBtn: document.getElementById('export-meta-btn'),
+        adminBooksList: document.getElementById('admin-books-list'),
+        restoreDemoBtn: document.getElementById('restore-demo-btn')
+      };
+
+      /* =================================================================
+         3. 工具函式（Toast 通知、自訂確認視窗、路徑編碼、SVG 轉 Blob URL）
+      ================================================================= */
+      function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        const colors = {
+          success: 'bg-forest-800 text-paper-50 border-amberwood-400',
+          error: 'bg-red-800 text-white border-red-400',
+          info: 'bg-warmgray-800 text-paper-50 border-paper-300/40'
+        };
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all duration-300 opacity-0 translate-y-2 max-w-md ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        el.toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('opacity-0', 'translate-y-2');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', '-translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3600);
+      }
+
+      function showConfirmModal(title, message, onConfirm) {
+        el.confirmTitle.textContent = title;
+        el.confirmMessage.textContent = message;
+        state.confirmCallback = onConfirm;
+        el.confirmModal.classList.remove('hidden');
+        el.confirmModal.classList.add('flex');
+      }
+
+      function closeConfirmModal() {
+        el.confirmModal.classList.add('hidden');
+        el.confirmModal.classList.remove('flex');
+        state.confirmCallback = null;
+      }
+
+      function svgToBlobUrl(svgString) {
+        const blob = new Blob([svgString.trim()], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        state.objectUrls.push(url);
+        return url;
+      }
+
+      function normalizeBookType(type) {
+        if (type === '手冊') return '互動手冊';
+        if (type === '繪本') return '生態繪本';
+        return (type === '互動手冊' || type === '生態繪本') ? type : '互動手冊';
+      }
+
+      function normalizeBookSpec(spec) {
+        if (!spec) return 'A4';
+        const upper = String(spec).trim().toUpperCase();
+        if (upper === 'A4') return 'A4';
+        if (upper === 'A5') return 'A5';
+        if (String(spec).trim() === '正方形') return '正方形';
+        return 'A4';
+      }
+
+      function resolveAssetUrl(rawPath) {
+        const str = String(rawPath || '').trim();
+        if (!str) return '';
+        if (/^(blob:|data:|https?:\/\/)/i.test(str)) return str;
+        const clean = str.replace(/^\.?\//, '');
+        return './' + clean.split('/').map(seg => encodeURIComponent(seg)).join('/');
+      }
+
+      function parseFolderConvention(folderName) {
+        const parts = String(folderName || '').split('_');
+        if (parts.length >= 3) {
+          const rawType = parts[0].trim();
+          const rawSpec = parts[1].trim();
+          const rawTitle = parts.slice(2).join('_').trim();
+          const validType = (rawType === '互動手冊' || rawType === '生態繪本') ? rawType : null;
+          const validSpec = ['A4', 'A5'].includes(rawSpec.toUpperCase())
+            ? rawSpec.toUpperCase()
+            : (rawSpec === '正方形' ? '正方形' : null);
+
+          if (validType && validSpec && rawTitle) {
+            return { matched: true, type: validType, spec: validSpec, title: rawTitle };
+          }
+        }
+        return { matched: false, type: '互動手冊', spec: 'A4', title: String(folderName || '').trim() };
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      /* =================================================================
+         4. 內建 2 本精美 SVG 示範書籍產生器（books.json 尚無資料時自動啟用）
+      ================================================================= */
+      function buildDemoBooks() {
+        // 示範書 1：《里山生態導覽手冊》（互動手冊，A4，6頁）
+        const ecoPages = [
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 594">
+            <rect width="420" height="594" fill="#1E3A2F"/>
+            <rect x="24" y="24" width="372" height="546" rx="12" fill="none" stroke="#D9A05B" stroke-width="1.5" opacity="0.55"/>
+            <circle cx="210" cy="230" r="110" fill="#2D5A43"/>
+            <path d="M125 285 Q210 145 295 285 Z" fill="#4E7A65"/>
+            <path d="M165 285 Q210 190 255 285 Z" fill="#7CA38E"/>
+            <circle cx="255" cy="175" r="22" fill="#D9A05B"/>
+            <text x="210" y="92" text-anchor="middle" fill="#D9A05B" font-size="13" letter-spacing="4" font-family="sans-serif">SATOYAMA SUSTAINABLE BASE</text>
+            <text x="210" y="398" text-anchor="middle" fill="#FCFBF8" font-size="30" font-weight="bold" font-family="serif">里山生態導覽手冊</text>
+            <text x="210" y="438" text-anchor="middle" fill="#D9A05B" font-size="15" font-family="sans-serif">水里里山生態廊道・微棲地與食農觀察誌</text>
+            <text x="210" y="535" text-anchor="middle" fill="#D8CEBC" font-size="12" opacity="0.85" font-family="sans-serif">探探里山永續基地 ・ A4 互動手冊</text>
+          </svg>`,
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 594">
+            <rect width="420" height="594" fill="#FCFBF8"/>
+            <rect x="0" y="0" width="420" height="12" fill="#2D5A43"/>
+            <text x="42" y="80" fill="#1E3A2F" font-size="24" font-weight="bold" font-family="serif">導覽目錄</text>
+            <line x1="42" y1="96" x2="120" y2="96" stroke="#B47B44" stroke-width="3"/>
+            <g fill="#43403B" font-size="15" font-family="sans-serif">
+              <text x="42" y="155">01  淺山林下經濟與微棲地</text>
+              <text x="42" y="205">02  清澈溪流與原生魚類</text>
+              <text x="42" y="255">03  友善農耕與授粉昆蟲</text>
+              <text x="42" y="305">04  探探里山永續行動守則</text>
+            </g>
+            <rect x="42" y="365" width="336" height="145" rx="12" fill="#F7F5F0" stroke="#EAE4D8"/>
+            <text x="64" y="405" fill="#1E3A2F" font-size="15" font-weight="bold" font-family="sans-serif">基地閱讀小提醒</text>
+            <text x="64" y="438" fill="#5C5852" font-size="13" font-family="sans-serif">本手冊示範 A4 標準直式比例排版，</text>
+            <text x="64" y="462" fill="#5C5852" font-size="13" font-family="sans-serif">適合呈現食農教育教材、生態摺頁與活動講義。</text>
+            <text x="210" y="562" text-anchor="middle" fill="#8C857B" font-size="12" font-family="sans-serif">— 2 —</text>
+          </svg>`,
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 594">
+            <rect width="420" height="594" fill="#FCFBF8"/>
+            <rect x="36" y="44" width="348" height="220" rx="14" fill="#DCE6DF"/>
+            <path d="M90 264 L140 140 L190 264 Z" fill="#2D5A43"/>
+            <path d="M160 264 L225 110 L290 264 Z" fill="#1E3A2F"/>
+            <path d="M250 264 L305 160 L355 264 Z" fill="#5B8571"/>
+            <text x="36" y="315" fill="#1E3A2F" font-size="22" font-weight="bold" font-family="serif">01 淺山林下微棲地</text>
+            <text x="36" y="355" fill="#5C5852" font-size="14" font-family="sans-serif">多層次的林下結構兼顧生態保育與友善耕作，</text>
+            <text x="36" y="382" fill="#5C5852" font-size="14" font-family="sans-serif">保留田頭留草與自然枯枝，讓石虎、藍腹鷴</text>
+            <text x="36" y="409" fill="#5C5852" font-size="14" font-family="sans-serif">與各式原生昆蟲都能在里山廊道安心棲息。</text>
+            <text x="210" y="562" text-anchor="middle" fill="#8C857B" font-size="12" font-family="sans-serif">— 3 —</text>
+          </svg>`,
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 594">
+            <rect width="420" height="594" fill="#FCFBF8"/>
+            <rect x="36" y="44" width="348" height="220" rx="14" fill="#D8E8EE"/>
+            <path d="M36 200 Q120 175 210 200 T384 200 L384 264 L36 264 Z" fill="#5C94A8"/>
+            <path d="M36 228 Q130 205 220 228 T384 228 L384 264 L36 264 Z" fill="#3A7185"/>
+            <ellipse cx="165" cy="185" rx="20" ry="8" fill="#1E3A2F"/>
+            <ellipse cx="265" cy="215" rx="16" ry="6" fill="#FCFBF8" opacity="0.8"/>
+            <text x="36" y="315" fill="#1E3A2F" font-size="22" font-weight="bold" font-family="serif">02 溪流原生棲地</text>
+            <text x="36" y="355" fill="#5C5852" font-size="14" font-family="sans-serif">清澈流動的水里溪水富含溶氧量，礫石縫隙</text>
+            <text x="36" y="382" fill="#5C5852" font-size="14" font-family="sans-serif">孕育了多樣溪魚與水棲昆蟲，是檢視環境</text>
+            <text x="36" y="409" fill="#5C5852" font-size="14" font-family="sans-serif">健康度與水土保持成果的重要自然指標。</text>
+            <text x="210" y="562" text-anchor="middle" fill="#8C857B" font-size="12" font-family="sans-serif">— 4 —</text>
+          </svg>`,
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 594">
+            <rect width="420" height="594" fill="#FCFBF8"/>
+            <rect x="36" y="44" width="348" height="220" rx="14" fill="#F2E8D5"/>
+            <circle cx="170" cy="145" r="34" fill="#B47B44" opacity="0.9"/>
+            <circle cx="250" cy="145" r="34" fill="#B47B44" opacity="0.9"/>
+            <circle cx="180" cy="185" r="24" fill="#D9A05B"/>
+            <circle cx="240" cy="185" r="24" fill="#D9A05B"/>
+            <rect x="206" y="120" width="8" height="80" rx="4" fill="#2E2C29"/>
+            <text x="36" y="315" fill="#1E3A2F" font-size="22" font-weight="bold" font-family="serif">03 友善農耕與授粉廊道</text>
+            <text x="36" y="355" fill="#5C5852" font-size="14" font-family="sans-serif">草生栽培與減少化學藥劑，讓蜜蜂與蝴蝶</text>
+            <text x="36" y="382" fill="#5C5852" font-size="14" font-family="sans-serif">得以安心訪花授粉，串聯起農田生產與</text>
+            <text x="36" y="409" fill="#5C5852" font-size="14" font-family="sans-serif">生物多樣性共榮的里山永續循環。</text>
+            <text x="210" y="562" text-anchor="middle" fill="#8C857B" font-size="12" font-family="sans-serif">— 5 —</text>
+          </svg>`,
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 594">
+            <rect width="420" height="594" fill="#2D5A43"/>
+            <rect x="30" y="30" width="360" height="534" rx="10" fill="none" stroke="#D9A05B" stroke-width="1" opacity="0.5"/>
+            <text x="210" y="250" text-anchor="middle" fill="#FCFBF8" font-size="22" font-weight="bold" font-family="serif">人與自然和諧共生</text>
+            <text x="210" y="295" text-anchor="middle" fill="#EAE4D8" font-size="14" font-family="sans-serif">走進水里里山生態廊道</text>
+            <text x="210" y="322" text-anchor="middle" fill="#EAE4D8" font-size="14" font-family="sans-serif">記錄土地的溫度與永續故事</text>
+            <text x="210" y="520" text-anchor="middle" fill="#D9A05B" font-size="12" opacity="0.85" font-family="sans-serif">探探里山永續基地 ・ 封底</text>
+          </svg>`
+        ].map(svgToBlobUrl);
+
+        // 示範書 2：《阿公的魔法竹管》（生態繪本，正方形，6頁）
+        const picturePages = [
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
+            <rect width="500" height="500" fill="#F4EAD8"/>
+            <circle cx="250" cy="200" r="135" fill="#E5CBA5"/>
+            <rect x="218" y="135" width="26" height="190" rx="6" fill="#2D5A43"/>
+            <rect x="256" y="155" width="24" height="170" rx="6" fill="#46735B"/>
+            <line x1="218" y1="195" x2="244" y2="195" stroke="#D9A05B" stroke-width="3"/>
+            <line x1="218" y1="255" x2="244" y2="255" stroke="#D9A05B" stroke-width="3"/>
+            <path d="M0 370 Q150 290 300 360 T500 340 L500 500 L0 500 Z" fill="#2D5A43"/>
+            <path d="M0 415 Q200 355 500 410 L500 500 L0 500 Z" fill="#1E3A2F"/>
+            <text x="250" y="88" text-anchor="middle" fill="#946233" font-size="14" letter-spacing="4" font-family="sans-serif">SATOYAMA PICTURE BOOK</text>
+            <text x="250" y="388" text-anchor="middle" fill="#FCFBF8" font-size="34" font-weight="bold" font-family="serif">阿公的魔法竹管</text>
+            <text x="250" y="426" text-anchor="middle" fill="#D9A05B" font-size="16" font-family="sans-serif">里山微棲地與農村智慧生態繪本</text>
+            <text x="250" y="472" text-anchor="middle" fill="#D8CEBC" font-size="12" font-family="sans-serif">正方形生態繪本示範 ・ 共 6 頁</text>
+          </svg>`,
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
+            <rect width="500" height="500" fill="#FCFBF8"/>
+            <rect x="45" y="45" width="410" height="270" rx="16" fill="#E6EFE8"/>
+            <rect x="130" y="160" width="240" height="38" rx="10" fill="#2D5A43"/>
+            <circle cx="130" cy="179" r="19" fill="#1E3A2F"/>
+            <circle cx="130" cy="179" r="11" fill="#0F1F18"/>
+            <text x="48" y="375" fill="#1E3A2F" font-size="24" font-weight="bold" font-family="serif">田邊的神秘竹管</text>
+            <text x="48" y="415" fill="#5C5852" font-size="15" font-family="sans-serif">阿公在果園邊綁了一根根中空的桂竹管，</text>
+            <text x="48" y="445" fill="#5C5852" font-size="15" font-family="sans-serif">笑著說：「這不是樂器，是給小客人住的旅店喔！」</text>
+          </svg>`,
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
+            <rect width="500" height="500" fill="#FBF6ED"/>
+            <rect x="45" y="45" width="410" height="270" rx="16" fill="#F2E4CC"/>
+            <circle cx="250" cy="180" r="55" fill="#5A8F69"/>
+            <circle cx="232" cy="165" r="10" fill="#FCFBF8"/>
+            <circle cx="268" cy="165" r="10" fill="#FCFBF8"/>
+            <circle cx="232" cy="165" r="5" fill="#1E3A2F"/>
+            <circle cx="268" cy="165" r="5" fill="#1E3A2F"/>
+            <text x="48" y="375" fill="#1E3A2F" font-size="24" font-weight="bold" font-family="serif">雨後的樹蛙旅人</text>
+            <text x="48" y="415" fill="#5C5852" font-size="15" font-family="sans-serif">一場午後西北雨過後，清脆的鳴叫聲從竹管裡傳來，</text>
+            <text x="48" y="445" fill="#5C5852" font-size="15" font-family="sans-serif">原來是小小的樹蛙找到了遮風避雨的秘密基地。</text>
+          </svg>`,
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
+            <rect width="500" height="500" fill="#FCFBF8"/>
+            <rect x="45" y="45" width="410" height="270" rx="16" fill="#F7ECD8"/>
+            <ellipse cx="250" cy="180" rx="45" ry="28" fill="#D9A05B"/>
+            <rect x="230" y="153" width="12" height="54" fill="#2E2C29"/>
+            <rect x="255" y="153" width="12" height="54" fill="#2E2C29"/>
+            <text x="48" y="375" fill="#1E3A2F" font-size="24" font-weight="bold" font-family="serif">勤勞的授粉小幫手</text>
+            <text x="48" y="415" fill="#5C5852" font-size="15" font-family="sans-serif">較細的竹管住進了溫馴的獨居蜂，牠們替果樹授粉，</text>
+            <text x="48" y="445" fill="#5C5852" font-size="15" font-family="sans-serif">讓農田不需要依賴農藥，也能結出甜美的果實。</text>
+          </svg>`,
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
+            <rect width="500" height="500" fill="#1E3A2F"/>
+            <circle cx="380" cy="115" r="32" fill="#D9A05B"/>
+            <path d="M0 320 Q160 240 320 310 T500 290 L500 500 L0 500 Z" fill="#2D5A43"/>
+            <text x="48" y="385" fill="#FCFBF8" font-size="24" font-weight="bold" font-family="serif">魔法其實是溫柔的共生</text>
+            <text x="48" y="425" fill="#EAE4D8" font-size="15" font-family="sans-serif">只要留下一點空間給自然，竹管就會變成魔法屋，</text>
+            <text x="48" y="455" fill="#EAE4D8" font-size="15" font-family="sans-serif">守護著水里里山世世代代的豐富生命。</text>
+          </svg>`,
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
+            <rect width="500" height="500" fill="#2D5A43"/>
+            <circle cx="250" cy="215" r="68" fill="#1E3A2F" stroke="#D9A05B" stroke-width="2"/>
+            <text x="250" y="224" text-anchor="middle" fill="#D9A05B" font-size="24" font-weight="bold" font-family="serif">完</text>
+            <text x="250" y="335" text-anchor="middle" fill="#FCFBF8" font-size="16" font-family="sans-serif">感謝閱讀《阿公的魔法竹管》</text>
+            <text x="250" y="368" text-anchor="middle" fill="#D8CEBC" font-size="13" font-family="sans-serif">探探里山永續基地 ・ 歡迎使用下方管理專區預覽與產生設定檔</text>
+          </svg>`
+        ].map(svgToBlobUrl);
+
+        return [
+          {
+            id: 'demo-eco-guide',
+            isDemo: true,
+            isCatalog: false,
+            isPreview: false,
+            title: '里山生態導覽手冊',
+            type: '互動手冊',
+            spec: 'A4',
+            description: '水里里山生態廊道 A4 直式互動手冊示範，涵蓋淺山微棲地、溪流生態與友善農耕。',
+            subsidyUnit: '農業部農村發展及水土保持署南投分署',
+            executingUnit: '探探里山永續基地',
+            publishingUnit: '水里里山生態廊道推廣團隊',
+            pages: ecoPages,
+            createdAt: 1
+          },
+          {
+            id: 'demo-satoyama-book',
+            isDemo: true,
+            isCatalog: false,
+            isPreview: false,
+            title: '阿公的魔法竹管',
+            type: '生態繪本',
+            spec: '正方形',
+            description: '1:1 正方形里山生態繪本示範，透過阿公的竹管旅店認識樹蛙與獨居蜂的共生智慧。',
+            subsidyUnit: '農業部農村發展及水土保持署南投分署',
+            executingUnit: '探探里山永續基地',
+            publishingUnit: '探探里山食農教育工作室',
+            pages: picturePages,
+            createdAt: 2
+          }
+        ];
+      }
+
+      /* =================================================================
+         5. 讀取靜態 books.json 與本機隱藏狀態管理
+      ================================================================= */
+      async function fetchBooksJson() {
+        try {
+          const response = await fetch('./books.json', { cache: 'no-cache' });
+          if (!response.ok) {
+            return [];
+          }
+          const data = await response.json();
+          if (!Array.isArray(data)) {
+            return [];
+          }
+
+          return data
+            .filter(item => item && Array.isArray(item.pages) && item.pages.length > 0)
+            .map((item, idx) => ({
+              id: String(item.id || `catalog-book-${idx + 1}`),
+              isDemo: false,
+              isCatalog: true,
+              isPreview: false,
+              title: String(item.title || '未命名作品'),
+              type: normalizeBookType(item.type),
+              spec: normalizeBookSpec(item.spec),
+              description: String(item.description || ''),
+              subsidyUnit: String(item.subsidyUnit || ''),
+              executingUnit: String(item.executingUnit || ''),
+              publishingUnit: String(item.publishingUnit || ''),
+              pages: item.pages.map(resolveAssetUrl).filter(Boolean),
+              createdAt: idx + 1
+            }))
+            .filter(book => book.pages.length > 0);
+        } catch (err) {
+          console.info('尚未讀取到 books.json 或目前無館藏資料，將退回內建示範書籍：', err);
+          return [];
+        }
+      }
+
+      function loadHiddenDemoIds() {
+        try {
+          const raw = localStorage.getItem(HIDDEN_DEMOS_KEY);
+          state.hiddenDemoIds = raw ? JSON.parse(raw) : [];
+        } catch (err) {
+          state.hiddenDemoIds = [];
+        }
+      }
+
+      function saveHiddenDemoIds() {
+        try {
+          localStorage.setItem(HIDDEN_DEMOS_KEY, JSON.stringify(state.hiddenDemoIds));
+        } catch (err) {
+          // 忽略儲存空間例外
+        }
+      }
+
+      /* =================================================================
+         6. 整合書籍清單（本機預覽 + books.json 或退回示範書）並渲染目錄
+      ================================================================= */
+      async function refreshAllBooks(preferredActiveId = null, options = {}) {
+        const { reloadJson = false } = options;
+
+        if (reloadJson) {
+          state.catalogRawBooks = await fetchBooksJson();
+        }
+
+        // 釋放舊的暫存 ObjectURL 避免記憶體洩漏
+        state.objectUrls.forEach(url => URL.revokeObjectURL(url));
+        state.objectUrls = [];
+
+        // 1. 本機預覽作品（管理者於當前瀏覽器階段建立的即時預覽）
+        const localPreviews = [...state.previewBooks]
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+          .map(record => {
+            const pageUrls = (record.pageBlobs || []).map(blob => {
+              const url = URL.createObjectURL(blob);
+              state.objectUrls.push(url);
+              return url;
+            });
+            return {
+              id: record.id,
+              isDemo: false,
+              isCatalog: false,
+              isPreview: true,
+              title: record.title,
+              type: normalizeBookType(record.type),
+              spec: normalizeBookSpec(record.spec),
+              description: record.description || '',
+              subsidyUnit: record.subsidyUnit || '',
+              executingUnit: record.executingUnit || '',
+              publishingUnit: record.publishingUnit || '',
+              pages: pageUrls,
+              createdAt: record.createdAt
+            };
+          });
+
+        // 2. 若 books.json 有資料則顯示正式館藏；若 books.json 尚未有資料，退回顯示內建 2 本示範書
+        let publishedOrDemoBooks = [];
+        if (state.catalogRawBooks.length > 0) {
+          publishedOrDemoBooks = state.catalogRawBooks.filter(
+            b => !state.hiddenCatalogIds.includes(b.id)
+          );
+        } else {
+          publishedOrDemoBooks = buildDemoBooks().filter(
+            b => !state.hiddenDemoIds.includes(b.id)
+          );
+        }
+
+        state.books = [...localPreviews, ...publishedOrDemoBooks];
+
+        // 決定目前啟用的書籍
+        if (preferredActiveId && state.books.some(b => b.id === preferredActiveId)) {
+          state.activeBookId = preferredActiveId;
+        } else if (!state.books.some(b => b.id === state.activeBookId)) {
+          state.activeBookId = state.books.length > 0 ? state.books[0].id : null;
+        }
+
+        renderCatalog();
+        renderAdminBooksList();
+        loadActiveBook(false);
+      }
+
+      function getFilteredBooks() {
+        if (state.activeFilter === 'all') return state.books;
+        return state.books.filter(b => b.type === state.activeFilter);
+      }
+
+      function renderCatalog() {
+        const filtered = getFilteredBooks();
+        el.catalogCount.textContent = `${filtered.length} 本`;
+        el.catalogGrid.innerHTML = '';
+
+        if (filtered.length === 0) {
+          el.catalogEmpty.classList.remove('hidden');
+          return;
+        }
+        el.catalogEmpty.classList.add('hidden');
+
+        filtered.forEach(book => {
+          const isActive = book.id === state.activeBookId;
+          const coverUrl = book.pages[0] || '';
+          const thumbAspect = book.spec === '正方形' ? 'w-14 h-14' : 'w-12 h-16';
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `group text-left flex items-center gap-3.5 p-3 rounded-2xl border transition-all duration-200 ${
+            isActive
+              ? 'bg-forest-800 border-forest-800 shadow-md ring-2 ring-amberwood-400/60'
+              : 'bg-white border-paper-200 hover:border-forest-700/50 hover:shadow-sm'
+          }`;
+
+          card.innerHTML = `
+            <div class="${thumbAspect} shrink-0 rounded-lg overflow-hidden bg-paper-200 border border-black/10 shadow-sm">
+              <img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(book.title)} 封面" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md ${isActive ? 'bg-amberwood-500 text-paper-50' : 'bg-forest-700/10 text-forest-800'}">
+                  ${escapeHtml(book.type)}
+                </span>
+                <span class="px-2 py-0.5 text-[11px] font-medium rounded-md ${isActive ? 'bg-paper-50/15 text-paper-200' : 'bg-paper-200 text-warmgray-700'}">
+                  ${escapeHtml(book.spec)}
+                </span>
+                ${book.isPreview ? `<span class="px-1.5 py-0.5 text-[10px] font-semibold rounded-md ${isActive ? 'bg-paper-50 text-forest-900' : 'bg-amberwood-400/20 text-amberwood-600'}">本機預覽</span>` : ''}
+              </div>
+              <h3 class="font-bold text-sm truncate ${isActive ? 'text-paper-50' : 'text-forest-900'}">${escapeHtml(book.title)}</h3>
+              <p class="text-xs mt-1 ${isActive ? 'text-paper-200' : 'text-warmgray-600'}">共 ${book.pages.length} 頁</p>
+            </div>
+          `;
+
+          card.addEventListener('click', () => {
+            state.activeBookId = book.id;
+            state.currentSpread = 0;
+            state.currentSinglePage = 0;
+            renderCatalog();
+            loadActiveBook(true);
+          });
+
+          el.catalogGrid.appendChild(card);
+        });
+      }
+
+      /* =================================================================
+         7. 3D 翻頁書閱讀器引擎
+      ================================================================= */
+      function getActiveBook() {
+        return state.books.find(b => b.id === state.activeBookId) || null;
+      }
+
+      function renderActiveBookUnits(book) {
+        const unitItems = [
+          { label: '計畫補助單位', value: book.subsidyUnit },
+          { label: '執行單位', value: book.executingUnit },
+          { label: '發行單位', value: book.publishingUnit }
+        ].filter(item => item.value && item.value.trim() !== '');
+
+        if (unitItems.length === 0) {
+          el.activeBookUnits.classList.add('hidden');
+          el.activeBookUnits.innerHTML = '';
+          return;
+        }
+
+        el.activeBookUnits.innerHTML = unitItems
+          .map(item => `
+            <span class="inline-flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-amberwood-500 shrink-0"></span>
+              <span class="font-semibold text-forest-800 fs-light-text">${escapeHtml(item.label)}：</span>
+              <span>${escapeHtml(item.value)}</span>
+            </span>
+          `)
+          .join('');
+        el.activeBookUnits.classList.remove('hidden');
+      }
+
+      function loadActiveBook(scrollToPreview = false) {
+        const book = getActiveBook();
+        if (!book) {
+          el.activeBookType.textContent = '無作品';
+          el.activeBookSpec.textContent = '--';
+          el.activeBookPreviewBadge.classList.add('hidden');
+          el.activeBookTitle.textContent = '目前書架尚無作品';
+          el.activeBookDesc.textContent = '請於下方管理者專區載入圖片進行本機預覽，或點擊「重載目錄／還原示範」。';
+          el.activeBookUnits.classList.add('hidden');
+          el.activeBookUnits.innerHTML = '';
+          el.bookContainer.innerHTML = '<div class="flex items-center justify-center h-64 text-warmgray-600 text-sm">尚無可預覽的頁面</div>';
+          el.pageIndicator.textContent = '0 / 0';
+          updateNavButtons(0, 0);
+          return;
+        }
+
+        const specInfo = SPEC_CONFIG[book.spec] || SPEC_CONFIG['A4'];
+        el.activeBookType.textContent = book.type;
+        el.activeBookSpec.textContent = specInfo.label;
+        el.activeBookPreviewBadge.classList.toggle('hidden', !book.isPreview);
+        el.activeBookTitle.textContent = book.title;
+        el.activeBookDesc.textContent = book.description || '點擊書頁或使用下方按鈕翻閱。';
+        renderActiveBookUnits(book);
+
+        // 確保頁碼不超出邊界
+        const maxSpread = Math.max(0, Math.ceil(book.pages.length / 2) - 1);
+        state.currentSpread = Math.min(state.currentSpread, maxSpread);
+        state.currentSinglePage = Math.min(state.currentSinglePage, Math.max(0, book.pages.length - 1));
+
+        updateViewModeButtonLabel();
+        renderBookStage();
+
+        if (scrollToPreview) {
+          el.previewSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+
+      function computeBookDimensions(book) {
+        const specInfo = SPEC_CONFIG[book.spec] || SPEC_CONFIG['A4'];
+        const singleRatio = specInfo.ratio;
+        const isSpread = state.viewMode === 'spread';
+        const isFs = Boolean(document.fullscreenElement) || state.isPseudoFullscreen;
+
+        const stageWidth = Math.max(260, el.bookStage.clientWidth - (window.innerWidth >= 768 ? 116 : 16));
+        const maxHeight = isFs
+          ? Math.max(300, window.innerHeight - 255)
+          : (window.innerWidth < 640 ? 440 : 540);
+
+        const targetRatio = isSpread ? singleRatio * 2 : singleRatio;
+
+        let width = stageWidth;
+        let height = width / targetRatio;
+
+        if (height > maxHeight) {
+          height = maxHeight;
+          width = height * targetRatio;
+        }
+
+        return {
+          width: Math.round(width),
+          height: Math.round(height)
+        };
+      }
+
+      function renderBookStage() {
+        const book = getActiveBook();
+        if (!book) return;
+
+        const { width, height } = computeBookDimensions(book);
+        el.bookContainer.style.width = `${width}px`;
+        el.bookContainer.style.height = `${height}px`;
+        el.bookContainer.innerHTML = '';
+
+        if (state.viewMode === 'single') {
+          renderSinglePageView(book);
+        } else {
+          renderSpread3DView(book);
+        }
+      }
+
+      function renderSinglePageView(book) {
+        const total = book.pages.length;
+        const idx = state.currentSinglePage;
+        const pageUrl = book.pages[idx] || '';
+
+        const card = document.createElement('div');
+        card.id = 'single-page-card';
+        card.className = 'single-page-card';
+        card.innerHTML = `
+          <img src="${escapeHtml(pageUrl)}" alt="${escapeHtml(book.title)} 第 ${idx + 1} 頁" class="w-full h-full object-contain bg-white" />
+        `;
+
+        card.addEventListener('click', (e) => {
+          const rect = card.getBoundingClientRect();
+          const clickX = e.clientX - rect.left;
+          if (clickX < rect.width * 0.35) {
+            goPrevPage();
+          } else {
+            goNextPage();
+          }
+        });
+
+        el.bookContainer.appendChild(card);
+        el.pageIndicator.textContent = `第 ${idx + 1} 頁 / 共 ${total} 頁`;
+        updateNavButtons(idx, Math.max(0, total - 1));
+      }
+
+      function renderSpread3DView(book) {
+        const pages = book.pages;
+        const totalPages = pages.length;
+        const numSpreads = Math.max(1, Math.ceil(totalPages / 2));
+        const numSheets = Math.max(0, numSpreads - 1);
+
+        const spread = document.createElement('div');
+        spread.className = 'book-spread';
+
+        // 左底頁（第 1 頁）
+        const leftBase = document.createElement('div');
+        leftBase.className = 'page-half left-base';
+        leftBase.innerHTML = `
+          <img src="${escapeHtml(pages[0] || '')}" alt="第 1 頁" class="w-full h-full object-contain bg-white" />
+          <div class="spine-shadow-left"></div>
+        `;
+        leftBase.addEventListener('click', () => goPrevPage());
+        spread.appendChild(leftBase);
+
+        // 右底頁（最後一頁，若總頁數為奇數則顯示留白頁）
+        const rightBase = document.createElement('div');
+        rightBase.className = 'page-half right-base';
+        const lastRightUrl = totalPages % 2 === 0 ? pages[totalPages - 1] : null;
+        if (lastRightUrl) {
+          rightBase.innerHTML = `
+            <img src="${escapeHtml(lastRightUrl)}" alt="第 ${totalPages} 頁" class="w-full h-full object-contain bg-white" />
+            <div class="spine-shadow-right"></div>
+          `;
+        } else {
+          rightBase.innerHTML = `
+            <div class="w-full h-full bg-paper-50 flex flex-col items-center justify-center text-warmgray-600/60 p-6">
+              <span class="text-xs tracking-widest uppercase">End of Book</span>
+              <span class="text-sm font-serif mt-1">閱讀完畢</span>
+            </div>
+            <div class="spine-shadow-right"></div>
+          `;
+        }
+        rightBase.addEventListener('click', () => goNextPage());
+        spread.appendChild(rightBase);
+
+        // 中間可翻動書頁片 (Sheets)
+        for (let i = 0; i < numSheets; i++) {
+          const frontPageIdx = i * 2 + 1;
+          const backPageIdx = i * 2 + 2;
+          const isFlipped = i < state.currentSpread;
+
+          const sheet = document.createElement('div');
+          sheet.className = `flip-sheet ${isFlipped ? 'flipped' : ''}`;
+          sheet.dataset.sheetIndex = String(i);
+          sheet.style.zIndex = isFlipped ? String(i + 1) : String(numSheets - i + 1);
+
+          sheet.innerHTML = `
+            <div class="sheet-face sheet-front">
+              <img src="${escapeHtml(pages[frontPageIdx] || '')}" alt="第 ${frontPageIdx + 1} 頁" class="w-full h-full object-contain bg-white" />
+              <div class="spine-shadow-right"></div>
+            </div>
+            <div class="sheet-face sheet-back">
+              <img src="${escapeHtml(pages[backPageIdx] || '')}" alt="第 ${backPageIdx + 1} 頁" class="w-full h-full object-contain bg-white" />
+              <div class="spine-shadow-left"></div>
+            </div>
+          `;
+
+          sheet.addEventListener('click', () => {
+            if (sheet.classList.contains('flipped')) {
+              goPrevPage();
+            } else {
+              goNextPage();
+            }
+          });
+
+          spread.appendChild(sheet);
+        }
+
+        el.bookContainer.appendChild(spread);
+        updateSpreadIndicator(totalPages, numSpreads);
+      }
+
+      function updateSpreadIndicator(totalPages, numSpreads) {
+        const leftNum = state.currentSpread * 2 + 1;
+        const rightNum = Math.min(totalPages, leftNum + 1);
+        if (leftNum === rightNum) {
+          el.pageIndicator.textContent = `第 ${leftNum} 頁 / 共 ${totalPages} 頁`;
+        } else {
+          el.pageIndicator.textContent = `第 ${leftNum}-${rightNum} 頁 / 共 ${totalPages} 頁`;
+        }
+        updateNavButtons(state.currentSpread, Math.max(0, numSpreads - 1));
+      }
+
+      function updateNavButtons(current, maxIndex) {
+        const atStart = current <= 0;
+        const atEnd = current >= maxIndex;
+        el.prevPageBtn.disabled = atStart;
+        el.stagePrevBtn.disabled = atStart;
+        el.nextPageBtn.disabled = atEnd;
+        el.stageNextBtn.disabled = atEnd;
+
+        // 同步更新閱讀進度條
+        const progress = maxIndex <= 0 ? 100 : Math.round(((current + 1) / (maxIndex + 1)) * 100);
+        if (el.readingProgressBar) el.readingProgressBar.style.width = `${progress}%`;
+        if (el.readingProgressPercent) el.readingProgressPercent.textContent = `${progress}%`;
+      }
+
+      function applySpreadFlipState() {
+        const book = getActiveBook();
+        if (!book) return;
+        const numSpreads = Math.max(1, Math.ceil(book.pages.length / 2));
+        const numSheets = Math.max(0, numSpreads - 1);
+        const sheets = el.bookContainer.querySelectorAll('.flip-sheet');
+
+        sheets.forEach((sheet, i) => {
+          const isFlipped = i < state.currentSpread;
+          sheet.classList.toggle('flipped', isFlipped);
+          sheet.style.zIndex = isFlipped ? String(i + 1) : String(numSheets - i + 1);
+        });
+
+        updateSpreadIndicator(book.pages.length, numSpreads);
+      }
+
+      function goNextPage() {
+        const book = getActiveBook();
+        if (!book) return;
+
+        if (state.viewMode === 'single') {
+          if (state.currentSinglePage >= book.pages.length - 1) return;
+          const card = document.getElementById('single-page-card');
+          if (card) card.classList.add('turning-next');
+          setTimeout(() => {
+            state.currentSinglePage += 1;
+            renderBookStage();
+          }, 140);
+        } else {
+          const maxSpread = Math.max(0, Math.ceil(book.pages.length / 2) - 1);
+          if (state.currentSpread >= maxSpread) return;
+          state.currentSpread += 1;
+          applySpreadFlipState();
+        }
+      }
+
+      function goPrevPage() {
+        const book = getActiveBook();
+        if (!book) return;
+
+        if (state.viewMode === 'single') {
+          if (state.currentSinglePage <= 0) return;
+          const card = document.getElementById('single-page-card');
+          if (card) card.classList.add('turning-prev');
+          setTimeout(() => {
+            state.currentSinglePage -= 1;
+            renderBookStage();
+          }, 140);
+        } else {
+          if (state.currentSpread <= 0) return;
+          state.currentSpread -= 1;
+          applySpreadFlipState();
+        }
+      }
+
+      function updateViewModeButtonLabel() {
+        el.viewModeText.textContent = state.viewMode === 'spread' ? '切換為單頁' : '切換為雙頁跨頁';
+      }
+
+      function toggleViewMode() {
+        const book = getActiveBook();
+        if (state.viewMode === 'spread') {
+          state.viewMode = 'single';
+          state.currentSinglePage = state.currentSpread * 2;
+        } else {
+          state.viewMode = 'spread';
+          state.currentSpread = Math.floor(state.currentSinglePage / 2);
+        }
+        if (book) {
+          state.currentSinglePage = Math.min(state.currentSinglePage, Math.max(0, book.pages.length - 1));
+          state.currentSpread = Math.min(state.currentSpread, Math.max(0, Math.ceil(book.pages.length / 2) - 1));
+        }
+        updateViewModeButtonLabel();
+        renderBookStage();
+      }
+
+      /* =================================================================
+         8. 全螢幕控制（原生 Fullscreen API + 滿版備援模式）
+      ================================================================= */
+      function updateFullscreenUI() {
+        const isFs = Boolean(document.fullscreenElement) || state.isPseudoFullscreen;
+        el.fullscreenBtnText.textContent = isFs ? '退出全螢幕' : '開啟全螢幕';
+        el.fsIconEnter.classList.toggle('hidden', isFs);
+        el.fsIconExit.classList.toggle('hidden', !isFs);
+        setTimeout(() => renderBookStage(), 120);
+      }
+
+      async function toggleFullscreen() {
+        if (state.isPseudoFullscreen) {
+          state.isPseudoFullscreen = false;
+          el.previewSection.classList.remove('pseudo-fullscreen');
+          updateFullscreenUI();
+          return;
+        }
+
+        if (!document.fullscreenElement) {
+          try {
+            if (el.previewSection.requestFullscreen) {
+              await el.previewSection.requestFullscreen();
+            } else {
+              throw new Error('Fullscreen API unavailable');
+            }
+          } catch (err) {
+            // 若於 iframe 預覽環境受限，自動切換為滿版全螢幕模式
+            state.isPseudoFullscreen = true;
+            el.previewSection.classList.add('pseudo-fullscreen');
+            updateFullscreenUI();
+          }
+        } else {
+          try {
+            await document.exitFullscreen();
+          } catch (err) {
+            updateFullscreenUI();
+          }
+        }
+      }
+
+      /* =================================================================
+         9. 管理者專區（密碼解鎖、本機預覽、匯出 meta.json、作品清單）
+      ================================================================= */
+      function getFormValues() {
+        const title = el.bookTitleInput.value.trim();
+        const type = document.querySelector('input[name="book-type"]:checked')?.value || '互動手冊';
+        const spec = document.querySelector('input[name="book-spec"]:checked')?.value || 'A4';
+        const description = el.bookDescInput.value.trim();
+        const subsidyUnit = el.bookSubsidyInput.value.trim();
+        const executingUnit = el.bookExecutingInput.value.trim();
+        const publishingUnit = el.bookPublishingInput.value.trim();
+        return { title, type, spec, description, subsidyUnit, executingUnit, publishingUnit };
+      }
+
+      function updateFolderPathHint() {
+        if (!el.folderPathHint) return;
+        const { title, type, spec } = getFormValues();
+        const safeTitle = title || '書名';
+        el.folderPathHint.textContent = `books/${type}_${spec}_${safeTitle}/meta.json`;
+      }
+
+      function exportMetaJsonFile() {
+        const { title, type, spec, description, subsidyUnit, executingUnit, publishingUnit } = getFormValues();
+        const metaPayload = {
+          description,
+          subsidyUnit,
+          executingUnit,
+          publishingUnit
+        };
+
+        const jsonContent = JSON.stringify(metaPayload, null, 2) + '\n';
+        const blob = new Blob([jsonContent], { type: 'application/json;charset=utf-8' });
+        const downloadUrl = URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = 'meta.json';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+
+        const targetFolder = `books/${type}_${spec}_${title || '書名'}/`;
+        showToast(`已匯出 meta.json！請放入 ${targetFolder} 資料夾後執行 build_catalog.py`, 'success');
+      }
+
+      function setAdminUnlocked(unlocked) {
+        state.isAdminUnlocked = unlocked;
+        el.adminLockedView.classList.toggle('hidden', unlocked);
+        el.adminUnlockedView.classList.toggle('hidden', !unlocked);
+        el.adminLogoutBtn.classList.toggle('hidden', !unlocked);
+        el.adminLoginError.classList.add('hidden');
+        if (!unlocked) {
+          el.adminPasswordInput.value = '';
+          exitEditMode();
+        }
+      }
+
+      function isSupportedImageFile(file) {
+        if (!file) return false;
+        if (/\.(jpe?g|png|webp)$/i.test(file.name || '')) return true;
+        if (file.type && /^image\/(jpeg|png|webp)$/i.test(file.type)) return true;
+        return false;
+      }
+
+      async function tryPopulateMetaFromFileList(fileList) {
+        const rawList = Array.from(fileList || []);
+        const metaFile = rawList.find(f => (f.name || '').toLowerCase() === 'meta.json');
+        if (!metaFile) return false;
+        try {
+          const text = await metaFile.text();
+          const data = JSON.parse(text.replace(/^\uFEFF/, ''));
+          if (data && typeof data === 'object') {
+            if (data.description && !el.bookDescInput.value.trim()) {
+              el.bookDescInput.value = String(data.description).trim();
+            }
+            if (data.subsidyUnit && !el.bookSubsidyInput.value.trim()) {
+              el.bookSubsidyInput.value = String(data.subsidyUnit).trim();
+            }
+            if (data.executingUnit && !el.bookExecutingInput.value.trim()) {
+              el.bookExecutingInput.value = String(data.executingUnit).trim();
+            }
+            if (data.publishingUnit && !el.bookPublishingInput.value.trim()) {
+              el.bookPublishingInput.value = String(data.publishingUnit).trim();
+            }
+            return true;
+          }
+        } catch (err) {
+          console.warn('解析資料夾內 meta.json 失敗：', err);
+        }
+        return false;
+      }
+
+      async function addDraftFiles(fileList, options = {}) {
+        const { autoSort = false, folderName = '' } = options;
+        const metaLoaded = await tryPopulateMetaFromFileList(fileList);
+
+        let files = Array.from(fileList || []).filter(isSupportedImageFile);
+        if (files.length === 0) {
+          if (metaLoaded) {
+            showToast('已從資料夾讀取 meta.json 欄位設定！', 'success');
+          } else {
+            showToast('未偵測到支援的圖片檔案（JPG、PNG、WebP）。', 'error');
+          }
+          return;
+        }
+
+        if (autoSort) {
+          files.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant', { numeric: true, sensitivity: 'base' }));
+        }
+
+        files.forEach(file => {
+          state.draftPages.push({
+            file,
+            name: file.name,
+            url: URL.createObjectURL(file)
+          });
+        });
+
+        // 若從資料夾匯入，自動依「類型_規格_書名」解析並填入表單
+        if (folderName) {
+          const parsed = parseFolderConvention(folderName);
+          if (parsed.matched) {
+            const typeRadio = document.querySelector(`input[name="book-type"][value="${parsed.type}"]`);
+            if (typeRadio) typeRadio.checked = true;
+            const specRadio = document.querySelector(`input[name="book-spec"][value="${parsed.spec}"]`);
+            if (specRadio) specRadio.checked = true;
+          }
+          if (!el.bookTitleInput.value.trim()) {
+            el.bookTitleInput.value = parsed.title;
+          }
+          updateFolderPathHint();
+        }
+
+        renderDraftPages();
+        showToast(
+          folderName
+            ? `已從資料夾「${folderName}」載入 ${files.length} 張圖片並完成排序${metaLoaded ? '（含 meta.json 設定）' : ''}`
+            : `已加入 ${files.length} 張頁面圖片`,
+          'success'
+        );
+      }
+
+      // 遞迴讀取拖曳進來的資料夾與檔案
+      async function readDroppedEntries(dataTransferItems) {
+        const collectedFiles = [];
+        let detectedFolderName = '';
+
+        function readEntry(entry) {
+          return new Promise((resolve) => {
+            if (entry.isFile) {
+              entry.file(
+                (file) => {
+                  collectedFiles.push(file);
+                  resolve();
+                },
+                () => resolve()
+              );
+            } else if (entry.isDirectory) {
+              if (!detectedFolderName) detectedFolderName = entry.name;
+              const reader = entry.createReader();
+              const readBatch = () => {
+                reader.readEntries(
+                  async (entries) => {
+                    if (!entries.length) {
+                      resolve();
+                      return;
+                    }
+                    for (const child of entries) {
+                      await readEntry(child);
+                    }
+                    readBatch();
+                  },
+                  () => resolve()
+                );
+              };
+              readBatch();
+            } else {
+              resolve();
+            }
+          });
+        }
+
+        const entries = Array.from(dataTransferItems)
+          .map(item => (typeof item.webkitGetAsEntry === 'function' ? item.webkitGetAsEntry() : null))
+          .filter(Boolean);
+
+        for (const entry of entries) {
+          await readEntry(entry);
+        }
+
+        return { files: collectedFiles, folderName: detectedFolderName };
+      }
+
+      function clearDraftPages() {
+        state.draftPages.forEach(item => URL.revokeObjectURL(item.url));
+        state.draftPages = [];
+        el.pageFilesInput.value = '';
+        el.folderFilesInput.value = '';
+        renderDraftPages();
+      }
+
+      async function enterEditMode(bookId) {
+        try {
+          const currentBook = state.books.find(b => b.id === bookId);
+          if (!currentBook) {
+            showToast('找不到指定的作品資料。', 'error');
+            return;
+          }
+
+          const previewRecord = state.previewBooks.find(b => b.id === bookId);
+          clearDraftPages();
+
+          if (previewRecord) {
+            state.editingBookId = previewRecord.id;
+            state.editingSourceId = null;
+            state.editingCreatedAt = previewRecord.createdAt || Date.now();
+
+            (previewRecord.pageBlobs || []).forEach((blob, idx) => {
+              state.draftPages.push({
+                file: blob,
+                name: blob.name || `第 ${idx + 1} 頁.webp`,
+                url: URL.createObjectURL(blob)
+              });
+            });
+          } else {
+            // 載入 books.json 正式館藏或內建示範書籍至表單，方便編輯說明與匯出 meta.json 或本機預覽
+            const fetchedPages = await Promise.all(
+              currentBook.pages.map(async (url, idx) => {
+                const res = await fetch(url);
+                const blob = await res.blob();
+                const ext = currentBook.isDemo ? 'svg' : 'webp';
+                return { blob, name: `${idx + 1}.${ext}` };
+              })
+            );
+
+            state.editingBookId = null;
+            state.editingSourceId = currentBook.id;
+            state.editingCreatedAt = Date.now();
+
+            fetchedPages.forEach(({ blob, name }) => {
+              state.draftPages.push({
+                file: blob,
+                name,
+                url: URL.createObjectURL(blob)
+              });
+            });
+          }
+
+          el.formModeTitle.textContent = `編輯預覽與設定：${currentBook.title}`;
+          el.cancelEditBtn.classList.remove('hidden');
+          el.saveBookBtnText.textContent = '更新本機翻頁預覽';
+
+          el.bookTitleInput.value = currentBook.title || '';
+          el.bookDescInput.value = currentBook.description || '';
+          el.bookSubsidyInput.value = currentBook.subsidyUnit || '';
+          el.bookExecutingInput.value = currentBook.executingUnit || '';
+          el.bookPublishingInput.value = currentBook.publishingUnit || '';
+
+          const normalizedType = normalizeBookType(currentBook.type);
+          const typeRadio = document.querySelector(`input[name="book-type"][value="${normalizedType}"]`);
+          if (typeRadio) typeRadio.checked = true;
+
+          const normalizedSpec = normalizeBookSpec(currentBook.spec);
+          const specRadio = document.querySelector(`input[name="book-spec"][value="${normalizedSpec}"]`);
+          if (specRadio) specRadio.checked = true;
+
+          updateFolderPathHint();
+          renderDraftPages();
+          renderAdminBooksList();
+          el.uploadBookForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          showToast(`已載入《${currentBook.title}》設定，可修改後預覽或匯出 meta.json`, 'info');
+        } catch (err) {
+          console.error(err);
+          showToast('載入作品編輯資料時發生錯誤', 'error');
+        }
+      }
+
+      function exitEditMode() {
+        state.editingBookId = null;
+        state.editingSourceId = null;
+        state.editingCreatedAt = null;
+        el.formModeTitle.textContent = '本機翻頁預覽與 meta.json 產生器';
+        el.cancelEditBtn.classList.add('hidden');
+        el.saveBookBtnText.textContent = '套用本機翻頁預覽';
+        el.uploadBookForm.reset();
+        clearDraftPages();
+        updateFolderPathHint();
+        renderAdminBooksList();
+      }
+
+      function renderDraftPages() {
+        const count = state.draftPages.length;
+        el.draftPagesCount.textContent = `已選取 ${count} 頁`;
+        el.draftPreviewWrapper.classList.toggle('hidden', count === 0);
+        el.draftPagesGrid.innerHTML = '';
+
+        state.draftPages.forEach((item, index) => {
+          const card = document.createElement('div');
+          card.className = 'bg-white border border-paper-200 rounded-xl p-2 flex flex-col gap-1.5 shadow-sm';
+          card.innerHTML = `
+            <div class="relative aspect-[3/4] rounded-lg overflow-hidden bg-paper-100">
+              <img src="${escapeHtml(item.url)}" alt="第 ${index + 1} 頁" class="w-full h-full object-cover" />
+              <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-forest-900/85 text-paper-50 text-[10px] font-bold">
+                P.${index + 1}
+              </span>
+              <button type="button" data-remove-draft="${index}" aria-label="移除此頁" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs flex items-center justify-center">
+                ×
+              </button>
+            </div>
+            <p class="text-[11px] text-warmgray-600 truncate" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</p>
+            <div class="flex items-center justify-between gap-1">
+              <button type="button" data-move-left="${index}" ${index === 0 ? 'disabled' : ''} class="flex-1 py-1 rounded bg-paper-100 hover:bg-paper-200 text-xs font-medium disabled:opacity-30">←</button>
+              <button type="button" data-move-right="${index}" ${index === count - 1 ? 'disabled' : ''} class="flex-1 py-1 rounded bg-paper-100 hover:bg-paper-200 text-xs font-medium disabled:opacity-30">→</button>
+            </div>
+          `;
+          el.draftPagesGrid.appendChild(card);
+        });
+      }
+
+      function renderAdminBooksList() {
+        el.adminBooksList.innerHTML = '';
+        if (state.books.length === 0) {
+          el.adminBooksList.innerHTML = '<p class="text-sm text-paper-300/70 text-center py-8">目前書架尚無顯示中的作品。</p>';
+          return;
+        }
+
+        state.books.forEach(book => {
+          const isEditing = state.editingBookId === book.id || state.editingSourceId === book.id;
+          const unitsSummary = [
+            book.subsidyUnit ? `補助：${book.subsidyUnit}` : '',
+            book.executingUnit ? `執行：${book.executingUnit}` : '',
+            book.publishingUnit ? `發行：${book.publishingUnit}` : ''
+          ].filter(Boolean).join(' ／ ');
+
+          let sourceBadge = '';
+          if (book.isPreview) {
+            sourceBadge = '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amberwood-500 text-paper-50 font-semibold">本機預覽</span>';
+          } else if (book.isCatalog) {
+            sourceBadge = '<span class="text-[10px] px-1.5 py-0.5 rounded bg-forest-700/90 text-amberwood-300 border border-amberwood-400/30">books.json</span>';
+          } else if (book.isDemo) {
+            sourceBadge = '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amberwood-500/30 text-amberwood-400">內建示範</span>';
+          }
+
+          const row = document.createElement('div');
+          row.className = `flex items-center justify-between gap-3 p-3 rounded-xl border transition ${
+            isEditing
+              ? 'bg-forest-700/80 border-amberwood-400 ring-1 ring-amberwood-400/60'
+              : 'bg-forest-800/70 border-forest-700/80'
+          }`;
+          row.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${escapeHtml(book.pages[0] || '')}" alt="${escapeHtml(book.title)}" class="w-11 h-14 rounded-lg object-cover bg-paper-200 shrink-0" />
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-forest-700 text-paper-100">${escapeHtml(book.type)}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-paper-50/10 text-paper-200">${escapeHtml(book.spec)}</span>
+                  ${sourceBadge}
+                  ${isEditing ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-paper-50 text-forest-900 font-semibold">編輯中</span>' : ''}
+                </div>
+                <p class="text-sm font-semibold text-paper-50 truncate">${escapeHtml(book.title)}</p>
+                <p class="text-xs text-paper-300">共 ${book.pages.length} 頁</p>
+                ${unitsSummary ? `<p class="text-[11px] text-paper-300/80 truncate mt-0.5" title="${escapeHtml(unitsSummary)}">${escapeHtml(unitsSummary)}</p>` : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-edit-book="${escapeHtml(book.id)}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amberwood-500/25 hover:bg-amberwood-500/40 text-amberwood-300 text-xs font-medium border border-amberwood-400/40 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                編輯
+              </button>
+              <button type="button" data-delete-book="${escapeHtml(book.id)}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-900/60 hover:bg-red-800 text-red-100 text-xs font-medium border border-red-700/50 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                移除
+              </button>
+            </div>
+          `;
+          el.adminBooksList.appendChild(row);
+        });
+      }
+
+      /* =================================================================
+         10. 事件綁定與初始化
+      ================================================================= */
+      function bindEvents() {
+        // 確認視窗按鈕
+        el.confirmCancelBtn.addEventListener('click', closeConfirmModal);
+        el.confirmOkBtn.addEventListener('click', () => {
+          const cb = state.confirmCallback;
+          closeConfirmModal();
+          if (typeof cb === 'function') cb();
+        });
+
+        // 分類篩選切換
+        el.filterBtns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeFilter = btn.dataset.filter;
+            el.filterBtns.forEach(b => {
+              const active = b.dataset.filter === state.activeFilter;
+              b.className = `filter-btn px-4 py-2 rounded-xl text-sm font-medium transition active:scale-95 ${
+                active
+                  ? 'shadow-sm bg-forest-800 text-paper-50'
+                  : 'bg-paper-100 text-warmgray-700 hover:bg-paper-200'
+              }`;
+            });
+            renderCatalog();
+          });
+        });
+
+        // 翻頁與檢視模式控制
+        el.prevPageBtn.addEventListener('click', goPrevPage);
+        el.nextPageBtn.addEventListener('click', goNextPage);
+        el.stagePrevBtn.addEventListener('click', goPrevPage);
+        el.stageNextBtn.addEventListener('click', goNextPage);
+        el.viewModeBtn.addEventListener('click', toggleViewMode);
+        el.fullscreenBtn.addEventListener('click', toggleFullscreen);
+        document.addEventListener('fullscreenchange', updateFullscreenUI);
+
+        // 鍵盤方向鍵與 ESC 退出備援全螢幕
+        document.addEventListener('keydown', (e) => {
+          if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+          if (e.key === 'ArrowRight') goNextPage();
+          if (e.key === 'ArrowLeft') goPrevPage();
+          if (e.key === 'Escape' && state.isPseudoFullscreen) {
+            state.isPseudoFullscreen = false;
+            el.previewSection.classList.remove('pseudo-fullscreen');
+            updateFullscreenUI();
+          }
+        });
+
+        // 手機觸控左右滑動翻頁
+        let touchStartX = 0;
+        el.bookStage.addEventListener('touchstart', (e) => {
+          touchStartX = e.changedTouches[0].clientX;
+        }, { passive: true });
+        el.bookStage.addEventListener('touchend', (e) => {
+          const deltaX = e.changedTouches[0].clientX - touchStartX;
+          if (Math.abs(deltaX) > 45) {
+            if (deltaX < 0) goNextPage();
+            else goPrevPage();
+          }
+        }, { passive: true });
+
+        // 視窗縮放時重新計算書本尺寸
+        let resizeTimer = null;
+        window.addEventListener('resize', () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => renderBookStage(), 120);
+        });
+
+        // 管理者解鎖與登出
+        el.adminLoginForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const inputPass = el.adminPasswordInput.value.trim();
+          if (inputPass === ADMIN_PASSCODE) {
+            setAdminUnlocked(true);
+            showToast('管理者工具已解鎖', 'success');
+          } else {
+            el.adminLoginError.classList.remove('hidden');
+            el.adminPasswordInput.focus();
+          }
+        });
+
+        el.adminLogoutBtn.addEventListener('click', () => {
+          setAdminUnlocked(false);
+          showToast('已鎖定管理專區', 'info');
+        });
+
+        el.cancelEditBtn.addEventListener('click', () => {
+          exitEditMode();
+          showToast('已取消編輯模式', 'info');
+        });
+
+        // 即時更新建議資料夾命名提示
+        el.bookTitleInput.addEventListener('input', updateFolderPathHint);
+        document.querySelectorAll('input[name="book-type"], input[name="book-spec"]').forEach(radio => {
+          radio.addEventListener('change', updateFolderPathHint);
+        });
+
+        // 匯出 meta.json 設定檔按鈕
+        el.exportMetaBtn.addEventListener('click', exportMetaJsonFile);
+
+        // 拖曳與點選批次上傳圖片／資料夾
+        el.selectFilesBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          el.pageFilesInput.click();
+        });
+
+        el.selectFolderBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          el.folderFilesInput.click();
+        });
+
+        el.dropZone.addEventListener('click', () => el.pageFilesInput.click());
+
+        el.pageFilesInput.addEventListener('change', async (e) => {
+          await addDraftFiles(e.target.files);
+          el.pageFilesInput.value = '';
+        });
+
+        el.folderFilesInput.addEventListener('change', async (e) => {
+          const files = e.target.files;
+          let folderName = '';
+          if (files && files.length > 0 && files[0].webkitRelativePath) {
+            folderName = files[0].webkitRelativePath.split('/')[0] || '';
+          }
+          await addDraftFiles(files, { autoSort: true, folderName });
+          el.folderFilesInput.value = '';
+        });
+
+        el.dropZone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          el.dropZone.classList.add('border-forest-700', 'bg-paper-200/70');
+        });
+        el.dropZone.addEventListener('dragleave', () => {
+          el.dropZone.classList.remove('border-forest-700', 'bg-paper-200/70');
+        });
+        el.dropZone.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          el.dropZone.classList.remove('border-forest-700', 'bg-paper-200/70');
+          if (e.dataTransfer.items && e.dataTransfer.items.length > 0) {
+            const { files, folderName } = await readDroppedEntries(e.dataTransfer.items);
+            if (files.length > 0) {
+              await addDraftFiles(files, { autoSort: Boolean(folderName), folderName });
+              return;
+            }
+          }
+          await addDraftFiles(e.dataTransfer.files);
+        });
+
+        // 待預覽圖片排序與刪除代理事件
+        el.draftPagesGrid.addEventListener('click', (e) => {
+          const removeBtn = e.target.closest('[data-remove-draft]');
+          const leftBtn = e.target.closest('[data-move-left]');
+          const rightBtn = e.target.closest('[data-move-right]');
+
+          if (removeBtn) {
+            const idx = Number(removeBtn.dataset.removeDraft);
+            URL.revokeObjectURL(state.draftPages[idx].url);
+            state.draftPages.splice(idx, 1);
+            renderDraftPages();
+          } else if (leftBtn) {
+            const idx = Number(leftBtn.dataset.moveLeft);
+            if (idx > 0) {
+              const temp = state.draftPages[idx - 1];
+              state.draftPages[idx - 1] = state.draftPages[idx];
+              state.draftPages[idx] = temp;
+              renderDraftPages();
+            }
+          } else if (rightBtn) {
+            const idx = Number(rightBtn.dataset.moveRight);
+            if (idx < state.draftPages.length - 1) {
+              const temp = state.draftPages[idx + 1];
+              state.draftPages[idx + 1] = state.draftPages[idx];
+              state.draftPages[idx] = temp;
+              renderDraftPages();
+            }
+          }
+        });
+
+        el.sortByNameBtn.addEventListener('click', () => {
+          state.draftPages.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant', { numeric: true, sensitivity: 'base' }));
+          renderDraftPages();
+          showToast('已依檔名自然數字順序重新排列', 'info');
+        });
+
+        el.clearDraftPagesBtn.addEventListener('click', () => {
+          clearDraftPages();
+          showToast('已清空已選取頁面', 'info');
+        });
+
+        // 套用或更新本機暫存翻頁預覽（不寫入遠端伺服器）
+        el.uploadBookForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const { title, type, spec, description, subsidyUnit, executingUnit, publishingUnit } = getFormValues();
+
+          if (!title) {
+            showToast('請輸入作品名稱', 'error');
+            return;
+          }
+          if (state.draftPages.length === 0) {
+            showToast('本機翻頁預覽請至少選取 1 張頁面圖片（若僅需下載設定檔請點選「匯出 meta.json 設定檔」）', 'error');
+            return;
+          }
+
+          el.saveBookBtn.disabled = true;
+          try {
+            const isEditing = Boolean(state.editingBookId || state.editingSourceId);
+            const targetId = state.editingBookId ? state.editingBookId : `preview-${Date.now()}`;
+            const bookRecord = {
+              id: targetId,
+              title,
+              type,
+              spec,
+              description,
+              subsidyUnit,
+              executingUnit,
+              publishingUnit,
+              pageBlobs: state.draftPages.map(p => p.file),
+              createdAt: isEditing ? (state.editingCreatedAt || Date.now()) : Date.now()
+            };
+
+            const existingIdx = state.previewBooks.findIndex(b => b.id === targetId);
+            if (existingIdx >= 0) {
+              state.previewBooks[existingIdx] = bookRecord;
+            } else {
+              state.previewBooks.push(bookRecord);
+            }
+
+            // 若是針對既有 books.json 作品或示範書做本機預覽修改，暫時隱藏原條目避免書架重複
+            if (state.editingSourceId) {
+              const sourceBook = state.books.find(b => b.id === state.editingSourceId);
+              if (sourceBook?.isDemo && !state.hiddenDemoIds.includes(sourceBook.id)) {
+                state.hiddenDemoIds.push(sourceBook.id);
+                saveHiddenDemoIds();
+              } else if (sourceBook?.isCatalog && !state.hiddenCatalogIds.includes(sourceBook.id)) {
+                state.hiddenCatalogIds.push(sourceBook.id);
+              }
+            }
+
+            exitEditMode();
+
+            state.currentSpread = 0;
+            state.currentSinglePage = 0;
+            await refreshAllBooks(targetId);
+            loadActiveBook(true);
+            showToast(
+              isEditing
+                ? `已更新《${title}》本機翻頁預覽！確認無誤後可匯出 meta.json 搭配 build_catalog.py 正式發布`
+                : `《${title}》已加入本機翻頁預覽！`,
+              'success'
+            );
+          } catch (err) {
+            console.error(err);
+            showToast('建立本機預覽時發生錯誤，請確認圖片檔案格式是否正確。', 'error');
+          } finally {
+            el.saveBookBtn.disabled = false;
+          }
+        });
+
+        // 清單作品編輯、移除或暫時隱藏（已修正 book 變數未定義問題）
+        el.adminBooksList.addEventListener('click', (e) => {
+          const editBtn = e.target.closest('[data-edit-book]');
+          if (editBtn) {
+            enterEditMode(editBtn.dataset.editBook);
+            return;
+          }
+
+          const deleteBtn = e.target.closest('[data-delete-book]');
+          if (!deleteBtn) return;
+          const bookId = deleteBtn.dataset.deleteBook;
+          const book = state.books.find(b => b.id === bookId);
+          if (!book) return;
+
+          const actionLabel = book.isPreview ? '確認移除本機預覽' : '確認於畫面隱藏作品';
+          const confirmMsg = book.isPreview
+            ? `確定要移除本機預覽作品《${book.title}》嗎？`
+            : book.isDemo
+              ? `確定要隱藏示範作品《${book.title}》嗎？（可隨時點擊右上角「重載目錄／還原示範」恢復）`
+              : `確定要於目前畫面暫時隱藏《${book.title}》嗎？（靜態網站無法直接刪除檔案；若要永久下架請移除 books/ 內對應資料夾後重新執行 build_catalog.py）`;
+
+          showConfirmModal(
+            actionLabel,
+            confirmMsg,
+            async () => {
+              if (book.isPreview) {
+                state.previewBooks = state.previewBooks.filter(b => b.id !== book.id);
+                if (state.editingBookId === book.id) {
+                  exitEditMode();
+                }
+              } else if (book.isDemo) {
+                if (!state.hiddenDemoIds.includes(book.id)) {
+                  state.hiddenDemoIds.push(book.id);
+                  saveHiddenDemoIds();
+                }
+                if (state.editingSourceId === book.id) {
+                  exitEditMode();
+                }
+              } else if (book.isCatalog) {
+                if (!state.hiddenCatalogIds.includes(book.id)) {
+                  state.hiddenCatalogIds.push(book.id);
+                }
+                if (state.editingSourceId === book.id) {
+                  exitEditMode();
+                }
+              }
+
+              await refreshAllBooks();
+              showToast(`已移除顯示《${book.title}》`, 'info');
+            }
+          );
+        });
+
+        // 重新載入 books.json 目錄並還原隱藏的示範書籍
+        el.restoreDemoBtn.addEventListener('click', async () => {
+          state.hiddenDemoIds = [];
+          state.hiddenCatalogIds = [];
+          saveHiddenDemoIds();
+          await refreshAllBooks(null, { reloadJson: true });
+          showToast('已重新載入 books.json 目錄並還原預設顯示', 'success');
+        });
+      }
+
+      async function init() {
+        loadHiddenDemoIds();
+        bindEvents();
+        updateFolderPathHint();
+        await refreshAllBooks(null, { reloadJson: true });
+      }
+
+      // 啟動應用程式
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
