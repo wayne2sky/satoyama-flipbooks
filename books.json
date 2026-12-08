@@ -26,5 +26,43 @@
       "books/社區林業金線連 (A5) 導覽手冊/15.webp",
       "books/社區林業金線連 (A5) 導覽手冊/16.webp"
     ]
+  },
+  {
+    "id": "魔法里山繪本 生態篇",
+    "title": "魔法里山繪本 生態篇",
+    "type": "互動手冊",
+    "spec": "A4",
+    "description": "",
+    "subsidyUnit": "",
+    "executingUnit": "",
+    "publishingUnit": "",
+    "pages": [
+      "books/魔法里山繪本 生態篇/1.webp",
+      "books/魔法里山繪本 生態篇/2.webp",
+      "books/魔法里山繪本 生態篇/3.webp",
+      "books/魔法里山繪本 生態篇/4.webp",
+      "books/魔法里山繪本 生態篇/5.webp",
+      "books/魔法里山繪本 生態篇/6.webp",
+      "books/魔法里山繪本 生態篇/7.webp",
+      "books/魔法里山繪本 生態篇/8.webp",
+      "books/魔法里山繪本 生態篇/9.webp",
+      "books/魔法里山繪本 生態篇/10.webp",
+      "books/魔法里山繪本 生態篇/11.webp",
+      "books/魔法里山繪本 生態篇/12.webp",
+      "books/魔法里山繪本 生態篇/13.webp",
+      "books/魔法里山繪本 生態篇/14.webp",
+      "books/魔法里山繪本 生態篇/15.webp",
+      "books/魔法里山繪本 生態篇/16.webp",
+      "books/魔法里山繪本 生態篇/17.webp",
+      "books/魔法里山繪本 生態篇/18.webp",
+      "books/魔法里山繪本 生態篇/19.webp",
+      "books/魔法里山繪本 生態篇/20.webp",
+      "books/魔法里山繪本 生態篇/21.webp",
+      "books/魔法里山繪本 生態篇/22.webp",
+      "books/魔法里山繪本 生態篇/23.webp",
+      "books/魔法里山繪本 生態篇/24.webp",
+      "books/魔法里山繪本 生態篇/25.webp",
+      "books/魔法里山繪本 生態篇/26.webp"
+    ]
   }
 ]
