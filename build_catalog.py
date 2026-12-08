@@ -36,13 +36,20 @@ OUTPUT_JSON = ROOT_DIR / "books.json"
 MAX_WIDTH = 1600
 WEBP_QUALITY = 82
 
-VALID_TYPES = {"互動手冊", "生態繪本"}
+VALID_TYPES = {"導覽手冊", "繪本"}
+TYPE_ALIASES = {
+    "導覽手冊": "導覽手冊",
+    "互動手冊": "導覽手冊",
+    "手冊": "導覽手冊",
+    "繪本": "繪本",
+    "生態繪本": "繪本",
+}
 VALID_SPECS = {
     "A4": "A4",
     "A5": "A5",
     "正方形": "正方形",
 }
-DEFAULT_TYPE = "互動手冊"
+DEFAULT_TYPE = "導覽手冊"
 DEFAULT_SPEC = "A4"
 
 RASTER_TO_CONVERT_EXTS = {".jpg", ".jpeg", ".png"}
@@ -60,18 +67,19 @@ def natural_sort_key(name: str) -> tuple[list[int | str], str]:
 
 def parse_folder_name(folder_name: str) -> tuple[str, str, str]:
     """
-    依照「類型_規格_書名」解析子資料夾名稱。
-    若不符合格式，預設回傳 ('互動手冊', 'A4', folder_name)。
+    依照「類型_規格_書名」解析子資料夾名稱（相容舊名「互動手冊／生態繪本」並自動轉為「導覽手冊／繪本」）。
+    若不符合格式，預設回傳 ('導覽手冊', 'A4', folder_name)。
     """
     parts = folder_name.split("_", 2)
     if len(parts) == 3:
         raw_type = parts[0].strip()
         raw_spec = parts[1].strip()
         raw_title = parts[2].strip()
+        norm_type = TYPE_ALIASES.get(raw_type)
         norm_spec = VALID_SPECS.get(raw_spec.upper()) or VALID_SPECS.get(raw_spec)
 
-        if raw_type in VALID_TYPES and norm_spec and raw_title:
-            return raw_type, norm_spec, raw_title
+        if norm_type and norm_spec and raw_title:
+            return norm_type, norm_spec, raw_title
 
     return DEFAULT_TYPE, DEFAULT_SPEC, folder_name
 
@@ -160,8 +168,10 @@ def process_book_folder(book_dir: Path) -> tuple[dict[str, Any] | None, int, int
     # 若 meta.json 有雲端後台儲存的標題、類型或規格覆寫值，優先採用
     if meta["title"]:
         book_title = meta["title"]
-    if meta["type"] in VALID_TYPES:
-        book_type = meta["type"]
+    if meta["type"]:
+        norm_meta_type = TYPE_ALIASES.get(meta["type"])
+        if norm_meta_type:
+            book_type = norm_meta_type
     if meta["spec"]:
         norm_meta_spec = VALID_SPECS.get(meta["spec"].upper()) or VALID_SPECS.get(meta["spec"])
         if norm_meta_spec:

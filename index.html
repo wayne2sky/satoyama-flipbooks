@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>探探里山永續基地互動手冊與繪本展示</title>
+  <title>探探里山永續基地導覽手冊與繪本展示</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Noto Sans TC / Noto Serif TC -->
@@ -222,6 +222,14 @@
       color: #FCFBF8;
     }
 
+    /* 多行文字截斷輔助 */
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
     /* 自訂捲軸 */
     ::-webkit-scrollbar {
       width: 8px;
@@ -242,16 +250,46 @@
 <body class="min-h-screen flex flex-col antialiased selection:bg-forest-700 selection:text-paper-50">
 
   <!-- 頂部通知 Toast 容器 -->
-  <div id="toast-container" class="fixed top-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toast-container" class="fixed top-5 right-5 z-[80] flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- 自訂確認對話框 Modal (取代原生 confirm) -->
-  <div id="confirm-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+  <div id="confirm-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
     <div class="bg-paper-50 border border-paper-200 rounded-2xl shadow-2xl max-w-md w-full p-6 transform transition-all">
       <h3 id="confirm-title" class="text-lg font-bold text-forest-900 mb-2">確認操作</h3>
       <p id="confirm-message" class="text-sm text-warmgray-600 mb-6 leading-relaxed"></p>
       <div class="flex justify-end gap-3">
         <button id="confirm-cancel-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-warmgray-700 bg-paper-200 hover:bg-paper-300 transition">取消</button>
         <button id="confirm-ok-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-white bg-red-700 hover:bg-red-800 transition">確定執行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- YouTube 嵌入式影片播放視窗 Modal -->
+  <div id="video-modal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-6">
+    <div class="bg-forest-900 border border-forest-700 rounded-2xl shadow-2xl max-w-4xl w-full overflow-hidden text-paper-50 flex flex-col max-h-[92vh]">
+      <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-forest-700/80 bg-forest-900">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-amberwood-400 shrink-0"></span>
+          <h3 id="video-modal-title" class="font-serif font-bold text-base sm:text-lg text-paper-50 truncate">影片播放</h3>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="video-modal-ext-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-paper-50/10 hover:bg-paper-50/20 border border-paper-300/25 text-xs font-medium text-amberwood-300 transition">
+            <span>於 YouTube 開啟</span>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+          </a>
+          <button id="video-modal-close-btn" type="button" aria-label="關閉影片視窗" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amberwood-500 hover:bg-amberwood-400 text-paper-50 text-xs sm:text-sm font-semibold transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12"/></svg>
+            <span>關閉</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="video-modal-player-wrap" class="aspect-video w-full bg-black relative shrink-0">
+        <!-- 由 JavaScript 動態注入 YouTube 嵌入 iframe -->
+      </div>
+
+      <div id="video-modal-desc-wrap" class="hidden px-4 sm:px-6 py-4 bg-forest-800/90 border-t border-forest-700/70 overflow-y-auto">
+        <p id="video-modal-desc" class="text-xs sm:text-sm text-paper-200 leading-relaxed whitespace-pre-line"></p>
       </div>
     </div>
   </div>
@@ -267,27 +305,32 @@
         <div>
           <div class="inline-flex items-center gap-2 text-xs font-semibold tracking-widest uppercase text-amberwood-500 mb-1.5">
             <span class="w-2 h-2 rounded-full bg-amberwood-500"></span>
-            水里里山生態廊道｜數位繪本與永續手冊閱讀館
+            水里里山生態廊道｜數位繪本、導覽手冊與影音閱讀館
           </div>
           <h1 class="text-2xl sm:text-3xl font-serif font-bold text-forest-800 tracking-tight">
-            探探里山永續基地互動手冊與繪本展示
+            探探里山永續基地導覽手冊與繪本展示
           </h1>
           <p class="text-sm text-warmgray-600 mt-1.5">
-            典藏里山生態、食農教育與農村文化數位讀本，點選書架作品即可開啟擬真 3D 翻頁與全螢幕沉浸閱讀。
+            典藏里山生態、食農教育與農村文化數位讀本及影音紀錄，點選作品即可開啟擬真 3D 翻頁或嵌入式影音視窗。
           </p>
         </div>
 
-        <!-- 分類篩選按鈕 -->
+        <!-- 分類篩選按鈕 + 影音目錄快捷鍵 -->
         <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="作品分類篩選">
           <button type="button" data-filter="all" class="filter-btn px-4 py-2 rounded-xl text-sm font-medium transition active:scale-95 shadow-sm bg-forest-800 text-paper-50">
             全部作品
           </button>
-          <button type="button" data-filter="互動手冊" class="filter-btn px-4 py-2 rounded-xl text-sm font-medium transition active:scale-95 bg-paper-100 text-warmgray-700 hover:bg-paper-200">
-            互動手冊
+          <button type="button" data-filter="導覽手冊" class="filter-btn px-4 py-2 rounded-xl text-sm font-medium transition active:scale-95 bg-paper-100 text-warmgray-700 hover:bg-paper-200">
+            導覽手冊
           </button>
-          <button type="button" data-filter="生態繪本" class="filter-btn px-4 py-2 rounded-xl text-sm font-medium transition active:scale-95 bg-paper-100 text-warmgray-700 hover:bg-paper-200">
-            生態繪本
+          <button type="button" data-filter="繪本" class="filter-btn px-4 py-2 rounded-xl text-sm font-medium transition active:scale-95 bg-paper-100 text-warmgray-700 hover:bg-paper-200">
+            繪本
           </button>
+          <a href="#video-catalog-section" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition active:scale-95 bg-amberwood-500/15 text-amberwood-600 hover:bg-amberwood-500 hover:text-paper-50 border border-amberwood-500/30">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <span>影音目錄</span>
+            <span id="header-video-count" class="text-xs px-1.5 py-0.2 rounded-full bg-amberwood-500/20 text-current">0</span>
+          </a>
         </div>
       </div>
 
@@ -296,7 +339,7 @@
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-sm font-semibold text-warmgray-700 flex items-center gap-2">
             <svg class="w-4 h-4 text-amberwood-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-            永續基地館藏目錄
+            永續基地館藏書架
             <span id="catalog-count" class="text-xs font-medium text-forest-800 bg-paper-200 px-2.5 py-0.5 rounded-full">0 本</span>
           </h2>
           <a href="#admin-section" class="text-xs font-medium text-amberwood-600 hover:text-forest-800 underline underline-offset-4 transition">
@@ -316,15 +359,16 @@
   </header>
 
   <!-- =====================================================================
-       區塊二：中央翻頁預覽區（互動閱讀器）
+       區塊二：中央翻頁預覽區（互動閱讀器）與影音目錄專區
   ====================================================================== -->
-  <main class="flex-1 py-8 sm:py-10 px-4 sm:px-6 lg:px-8">
+  <main class="flex-1 py-8 sm:py-10 px-4 sm:px-6 lg:px-8 space-y-10">
+    <!-- 3D 翻頁閱讀器 -->
     <section id="preview-section" class="max-w-6xl mx-auto bg-paper-50/90 border border-paper-200 rounded-3xl shadow-lg p-4 sm:p-6 lg:p-8 transition-colors">
       <!-- 書籍資訊標題欄 -->
       <div class="w-full flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-paper-200/80 fs-divider mb-5">
         <div class="flex-1 min-w-0">
           <div class="flex flex-wrap items-center gap-2 mb-1.5">
-            <span id="active-book-type" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-forest-800 text-paper-50">互動手冊</span>
+            <span id="active-book-type" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-forest-800 text-paper-50">導覽手冊</span>
             <span id="active-book-spec" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amberwood-400/20 text-amberwood-600 border border-amberwood-400/30">A4 規格</span>
             <span id="active-book-preview-badge" class="hidden px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amberwood-500 text-paper-50">本機暫存預覽</span>
           </div>
@@ -410,12 +454,48 @@
         支援點擊書頁、鍵盤左右方向鍵（← / →）或手機左右滑動翻頁
       </p>
     </section>
+
+    <!-- =====================================================================
+         永續基地影音目錄專區（點擊卡片開啟嵌入式視窗播放 YouTube 影片）
+    ====================================================================== -->
+    <section id="video-catalog-section" class="max-w-6xl mx-auto bg-paper-50/90 border border-paper-200 rounded-3xl shadow-lg p-5 sm:p-6 lg:p-8">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-paper-200 mb-6">
+        <div>
+          <div class="inline-flex items-center gap-2 text-xs font-semibold tracking-widest uppercase text-amberwood-500 mb-1">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            Satoyama Video Gallery
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h2 class="text-xl sm:text-2xl font-serif font-bold text-forest-800">永續基地影音目錄</h2>
+            <span id="video-catalog-count" class="text-xs font-semibold text-forest-800 bg-paper-200 px-2.5 py-0.5 rounded-full">0 部</span>
+          </div>
+          <p class="text-xs sm:text-sm text-warmgray-600 mt-1">
+            點選下方影音卡片，即可開啟嵌入式播放視窗直接觀賞里山紀錄與導覽影片。
+          </p>
+        </div>
+        <a href="#admin-section" id="jump-to-video-admin-link" class="text-xs font-medium text-amberwood-600 hover:text-forest-800 underline underline-offset-4 transition self-start sm:self-end">
+          前往管理區新增影音 ↓
+        </a>
+      </div>
+
+      <div id="video-catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- 由 JavaScript 動態渲染 YouTube 影音卡片 -->
+      </div>
+
+      <div id="video-catalog-empty" class="hidden text-center py-12 bg-paper-100/70 rounded-2xl border border-dashed border-paper-300 px-4">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-amberwood-500/15 text-amberwood-600 flex items-center justify-center mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+        </div>
+        <p class="text-warmgray-700 font-medium text-sm">目前尚無上架的影音作品</p>
+        <p class="text-warmgray-600 text-xs mt-1">請於下方「雲端書庫與影音管理後台 → 影音目錄管理」填寫標題、簡易說明並貼上 YouTube 網址上架。</p>
+      </div>
+    </section>
   </main>
 
   <!-- =====================================================================
-       區塊三：最下方管理者專區（密碼保護・GitHub 雲端同步與書庫管理後台）
+       區塊三：最下方管理者專區（密碼保護・GitHub 雲端同步書庫與影音管理後台）
   ====================================================================== -->
-  <section id="admin-section" class="bg-forest-800 text-paper-50 border-t-4 border-amberwood-500 mt-8">
+  <section id="admin-section" class="bg-forest-800 text-paper-50 border-t-4 border-amberwood-500 mt-4">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
@@ -423,9 +503,9 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
             Satoyama Base Cloud Admin Portal
           </div>
-          <h2 class="text-2xl font-serif font-bold text-paper-50">探探里山雲端書庫管理與設定後台</h2>
+          <h2 class="text-2xl font-serif font-bold text-paper-50">探探里山雲端書庫與影音管理後台</h2>
           <p class="text-sm text-paper-300 mt-1">
-            綁定 GitHub 雲端金鑰後，於網頁修改的作品資訊、新上傳手冊（自動壓縮轉 WebP）與下架設定將<strong>直接同步寫回 GitHub 雲端儲存庫</strong>，所有訪客皆可看到最新內容。
+            綁定 GitHub 雲端金鑰後，於網頁修改的導覽手冊、繪本與 YouTube 影音目錄將<strong>直接同步寫回 GitHub 雲端儲存庫</strong>，所有訪客皆可看到最新內容。
           </p>
         </div>
 
@@ -444,7 +524,7 @@
           </div>
           <div>
             <h3 class="font-bold text-paper-50">管理專區目前為鎖定狀態</h3>
-            <p class="text-xs text-paper-300">請輸入管理者密碼以解鎖雲端書庫同步與編輯工具。</p>
+            <p class="text-xs text-paper-300">請輸入管理者密碼以解鎖雲端書庫與影音管理功能。</p>
           </div>
         </div>
         <form id="admin-login-form" class="flex flex-col sm:flex-row gap-3">
@@ -481,7 +561,7 @@
                   </span>
                 </div>
                 <p class="text-xs text-paper-300 mt-0.5">
-                  目標儲存庫：<code class="text-amberwood-300">wayne2sky/satoyama-flipbooks</code>（分支：<code class="text-amberwood-300">main</code>）— 金鑰僅加密保存於您目前瀏覽器的本機儲存空間，絕不外洩於公開網頁中。
+                  目標儲存庫：<code class="text-amberwood-300">wayne2sky/satoyama-flipbooks</code>（分支：<code class="text-amberwood-300">main</code>）— 金鑰僅保存於您目前瀏覽器本機，絕不外洩於公開網頁中。
                 </p>
               </div>
             </div>
@@ -508,19 +588,34 @@
               如何取得 GitHub 雲端同步金鑰？（僅需首次設定一次，約 10 秒完成）
             </summary>
             <div class="mt-2.5 p-3.5 rounded-xl bg-forest-800/70 border border-forest-700 space-y-2 leading-relaxed">
-              <p><strong class="text-paper-50">方式一（最快，適合您目前已登入 GitHub CLI 的電腦）：</strong><br />開啟電腦終端機（PowerShell）輸入 <code class="px-1.5 py-0.5 rounded bg-forest-900 text-amberwood-300 select-all">gh auth token | clip</code> 並按 Enter，金鑰即自動複製到剪貼簿，直接貼入上方欄位點擊「驗證並綁定金鑰」即可。</p>
-              <p><strong class="text-paper-50">方式二（於其他電腦或手機管理時，從 GitHub 網頁產生專屬金鑰）：</strong><br />前往 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" class="text-amberwood-400 underline hover:text-amberwood-300">GitHub Fine-grained Token 建立頁面</a> → <strong>Repository access</strong> 選 <em>Only select repositories</em> 並勾選 <code class="text-amberwood-300">wayne2sky/satoyama-flipbooks</code> → 下方 <strong>Repository permissions</strong> 找到 <strong>Contents</strong> 設為 <em>Read and write</em> → 點擊 Generate token 後貼入上方欄位即可。</p>
+              <p><strong class="text-paper-50">方式一（最快，適合已登入 GitHub CLI 的電腦）：</strong><br />開啟電腦終端機（PowerShell）輸入 <code class="px-1.5 py-0.5 rounded bg-forest-900 text-amberwood-300 select-all">gh auth token | clip</code> 並按 Enter，金鑰即自動複製到剪貼簿，直接貼入上方欄位點擊「驗證並綁定金鑰」即可。</p>
+              <p><strong class="text-paper-50">方式二（從 GitHub 網頁產生專屬金鑰）：</strong><br />前往 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" class="text-amberwood-400 underline hover:text-amberwood-300">GitHub Fine-grained Token 建立頁面</a> → <strong>Repository access</strong> 選 <em>Only select repositories</em> 並勾選 <code class="text-amberwood-300">wayne2sky/satoyama-flipbooks</code> → 下方 <strong>Repository permissions</strong> 找到 <strong>Contents</strong> 設為 <em>Read and write</em> → 點擊 Generate token 後貼入上方欄位即可。</p>
             </div>
           </details>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 管理模式分頁切換列：書冊管理 vs 影音目錄管理 -->
+        <div class="flex flex-wrap items-center gap-2.5 bg-forest-900/60 p-1.5 rounded-2xl border border-forest-700 w-fit">
+          <button type="button" data-admin-tab="books" class="admin-tab-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition bg-amberwood-500 text-paper-50 shadow">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            <span>導覽手冊與繪本管理</span>
+          </button>
+          <button type="button" data-admin-tab="videos" class="admin-tab-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition text-paper-200 hover:bg-forest-800">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            <span>影音目錄管理（YouTube）</span>
+          </button>
+        </div>
+
+        <!-- ===============================================================
+             分頁一：導覽手冊與繪本管理面板
+        ================================================================ -->
+        <div id="admin-books-panel" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <!-- 左側：雲端新增／編輯作品表單 -->
           <div class="lg:col-span-7 bg-paper-50 text-warmgray-800 rounded-2xl p-5 sm:p-6 shadow-xl">
             <div class="flex items-center justify-between gap-2 pb-3 border-b border-paper-200 mb-5">
               <h3 class="text-lg font-serif font-bold text-forest-900 flex items-center gap-2">
                 <svg class="w-5 h-5 text-forest-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                <span id="form-mode-title">新增翻頁手冊／繪本至雲端</span>
+                <span id="form-mode-title">新增導覽手冊／繪本至雲端</span>
               </h3>
               <button id="cancel-edit-btn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-paper-200 hover:bg-paper-300 text-xs font-semibold text-warmgray-700 transition">
                 取消編輯
@@ -540,15 +635,15 @@
                   <label class="block text-sm font-semibold text-forest-900 mb-1.5">作品類型 <span class="text-red-600">*</span></label>
                   <div class="grid grid-cols-2 gap-2">
                     <label class="cursor-pointer">
-                      <input type="radio" name="book-type" value="互動手冊" checked class="peer sr-only" />
+                      <input type="radio" name="book-type" value="導覽手冊" checked class="peer sr-only" />
                       <div class="text-center py-2 px-3 rounded-xl border border-paper-300 bg-white text-sm font-medium peer-checked:bg-forest-800 peer-checked:text-paper-50 peer-checked:border-forest-800 transition">
-                        互動手冊
+                        導覽手冊
                       </div>
                     </label>
                     <label class="cursor-pointer">
-                      <input type="radio" name="book-type" value="生態繪本" class="peer sr-only" />
+                      <input type="radio" name="book-type" value="繪本" class="peer sr-only" />
                       <div class="text-center py-2 px-3 rounded-xl border border-paper-300 bg-white text-sm font-medium peer-checked:bg-forest-800 peer-checked:text-paper-50 peer-checked:border-forest-800 transition">
-                        生態繪本
+                        繪本
                       </div>
                     </label>
                   </div>
@@ -604,7 +699,7 @@
               <!-- 雲端儲存目標路徑提示 -->
               <div class="rounded-xl bg-paper-100 border border-paper-200 px-3.5 py-2.5 text-xs text-warmgray-700 flex flex-wrap items-center gap-1.5">
                 <span class="font-semibold text-forest-800">雲端同步目標路徑：</span>
-                <code id="folder-path-hint" class="px-1.5 py-0.5 rounded bg-white border border-paper-200 text-forest-900 font-mono break-all">books/互動手冊_A4_書名/meta.json</code>
+                <code id="folder-path-hint" class="px-1.5 py-0.5 rounded bg-white border border-paper-200 text-forest-900 font-mono break-all">books/導覽手冊_A4_書名/meta.json</code>
               </div>
 
               <!-- 批次上傳圖片與資料夾拖曳區 -->
@@ -676,10 +771,10 @@
             </form>
           </div>
 
-          <!-- 右側：雲端已上架作品管理清單 -->
+          <!-- 右側：雲端已上架書冊管理清單 -->
           <div class="lg:col-span-5 bg-forest-900/60 border border-forest-700 rounded-2xl p-5 sm:p-6 flex flex-col">
             <div class="flex items-center justify-between gap-2 pb-3 border-b border-forest-700 mb-4">
-              <h3 class="text-lg font-serif font-bold text-paper-50">雲端館藏目錄管理</h3>
+              <h3 class="text-lg font-serif font-bold text-paper-50">雲端書冊目錄管理</h3>
               <button id="restore-demo-btn" type="button" class="px-3 py-1.5 rounded-lg bg-paper-50/10 hover:bg-paper-50/20 text-xs font-medium text-paper-200 border border-paper-300/20 transition">
                 重新同步雲端目錄
               </button>
@@ -690,17 +785,95 @@
             </div>
           </div>
         </div>
+
+        <!-- ===============================================================
+             分頁二：影音目錄管理面板（YouTube 標題、簡易說明、網址）
+        ================================================================ -->
+        <div id="admin-videos-panel" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- 左側：新增／編輯 YouTube 影音表單 -->
+          <div class="lg:col-span-7 bg-paper-50 text-warmgray-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-paper-200 mb-5">
+              <h3 class="text-lg font-serif font-bold text-forest-900 flex items-center gap-2">
+                <svg class="w-5 h-5 text-amberwood-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                <span id="video-form-mode-title">新增 YouTube 影片至影音目錄</span>
+              </h3>
+              <button id="cancel-video-edit-btn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-paper-200 hover:bg-paper-300 text-xs font-semibold text-warmgray-700 transition">
+                取消編輯
+              </button>
+            </div>
+
+            <form id="upload-video-form" class="space-y-4">
+              <!-- 影片標題 -->
+              <div>
+                <label for="video-title-input" class="block text-sm font-semibold text-forest-900 mb-1">影片標題 <span class="text-red-600">*</span></label>
+                <input id="video-title-input" type="text" required placeholder="例如：水里里山生態廊道田野紀錄短片" class="w-full px-3.5 py-2.5 rounded-xl border border-paper-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-forest-700" />
+              </div>
+
+              <!-- YouTube 網址 -->
+              <div>
+                <label for="video-url-input" class="block text-sm font-semibold text-forest-900 mb-1">YouTube 影片網址 <span class="text-red-600">*</span></label>
+                <input id="video-url-input" type="url" required placeholder="貼上 YouTube 網址，例如 https://www.youtube.com/watch?v=... 或 https://youtu.be/..." class="w-full px-3.5 py-2.5 rounded-xl border border-paper-300 bg-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-forest-700" />
+                <p id="video-url-status" class="text-xs text-warmgray-600 mt-1">支援一般 YouTube 網址、youtu.be 短網址、Shorts 與嵌入網址。</p>
+              </div>
+
+              <!-- 即時 YouTube 封面預覽 -->
+              <div id="video-preview-card" class="hidden rounded-2xl border border-paper-200 bg-paper-100 p-3 flex items-center gap-3.5">
+                <div class="w-28 sm:w-36 aspect-video rounded-xl overflow-hidden bg-forest-900 shrink-0 relative">
+                  <img id="video-preview-thumb" src="" alt="YouTube 預覽縮圖" class="w-full h-full object-cover" />
+                </div>
+                <div class="min-w-0 flex-1 text-xs">
+                  <span class="inline-block px-2 py-0.5 rounded-full bg-forest-800 text-paper-50 font-semibold mb-1">已解析 YouTube 影片</span>
+                  <p class="text-warmgray-700 font-mono truncate" id="video-preview-id"></p>
+                </div>
+              </div>
+
+              <!-- 簡易說明 -->
+              <div>
+                <label for="video-desc-input" class="block text-sm font-semibold text-forest-900 mb-1">簡易說明</label>
+                <textarea id="video-desc-input" rows="3" placeholder="填寫影片的簡易說明或觀賞重點（選填，將顯示於影音目錄卡片與播放視窗下方）" class="w-full px-3.5 py-2.5 rounded-xl border border-paper-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-forest-700"></textarea>
+              </div>
+
+              <!-- 送出與暫存預覽按鈕 -->
+              <div class="pt-2 space-y-2.5">
+                <button id="save-video-btn" type="submit" class="w-full py-3.5 px-5 rounded-xl bg-forest-800 hover:bg-forest-900 text-paper-50 font-semibold text-sm shadow-md transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+                  <svg class="w-4 h-4 text-amberwood-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                  <span id="save-video-btn-text">新增影片並同步發佈至雲端</span>
+                </button>
+
+                <button id="local-video-preview-btn" type="button" class="w-full py-2.5 px-3.5 rounded-xl bg-paper-200 hover:bg-paper-300 text-forest-900 font-medium text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+                  <svg class="w-4 h-4 text-forest-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                  <span>僅套用本機暫存預覽</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- 右側：雲端已上架影音管理清單 -->
+          <div class="lg:col-span-5 bg-forest-900/60 border border-forest-700 rounded-2xl p-5 sm:p-6 flex flex-col">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-forest-700 mb-4">
+              <h3 class="text-lg font-serif font-bold text-paper-50">雲端影音目錄管理</h3>
+              <button id="reload-videos-btn" type="button" class="px-3 py-1.5 rounded-lg bg-paper-50/10 hover:bg-paper-50/20 text-xs font-medium text-paper-200 border border-paper-300/20 transition">
+                重新同步影音目錄
+              </button>
+            </div>
+
+            <div id="admin-videos-list" class="space-y-3 flex-1 overflow-y-auto max-h-[520px] pr-1">
+              <!-- 由 JavaScript 動態渲染已上架影音清單 -->
+            </div>
+          </div>
+        </div>
+
       </div>
     </div>
   </section>
 
   <!-- 頁尾 -->
   <footer class="bg-forest-900 border-t border-forest-800 text-paper-300/80 text-xs py-5 text-center px-4">
-    探探里山永續基地互動手冊與繪本展示 &copy; 2026 水里里山生態廊道 — GitHub Pages 雲端數位館藏架構。
+    探探里山永續基地導覽手冊與繪本展示 &copy; 2026 水里里山生態廊道 — GitHub Pages 雲端數位館藏架構。
   </footer>
 
   <!-- =====================================================================
-       應用程式核心腳本 (GitHub REST API 雲端同步 + books.json 館藏 + 3D 翻頁引擎)
+       應用程式核心腳本 (GitHub REST API 雲端同步 + 書冊/影音目錄 + 3D 翻頁引擎)
   ====================================================================== -->
   <script>
     (function () {
@@ -733,23 +906,34 @@
         githubToken: '',
         isGithubVerified: false,
         isSyncing: false,
-        catalogRawBooks: [],   // 由雲端 books.json 載入的正式館藏清單
-        previewBooks: [],      // 僅於本機暫存預覽的作品
-        books: [],             // 合併後的目前顯示作品清單
+        activeAdminTab: 'books', // 'books' | 'videos'
+
+        // 書冊狀態
+        catalogRawBooks: [],
+        previewBooks: [],
+        books: [],
         activeFilter: 'all',
         activeBookId: null,
-        viewMode: window.innerWidth < 768 ? 'single' : 'spread', // 'spread' | 'single'
+        viewMode: window.innerWidth < 768 ? 'single' : 'spread',
         currentSpread: 0,
         currentSinglePage: 0,
         isAdminUnlocked: false,
         isPseudoFullscreen: false,
         hiddenDemoIds: [],
         editingPreviewId: null,
-        editingCatalogId: null, // 正在編輯的雲端書籍資料夾 ID (例如 "社區林業金線連 (A5) 導覽手冊")
+        editingCatalogId: null,
         editingDemoId: null,
         editingCreatedAt: null,
-        draftPages: [],         // { file: File|Blob|null, existingPath: string|null, name: string, url: string, isBlobUrl: boolean }
+        draftPages: [],
         objectUrls: [],
+
+        // 影音目錄狀態
+        cloudRawVideos: [],
+        previewVideos: [],
+        videos: [],
+        editingVideoId: null,
+        editingVideoIsPreview: false,
+
         confirmCallback: null
       };
 
@@ -764,7 +948,16 @@
         confirmCancelBtn: document.getElementById('confirm-cancel-btn'),
         confirmOkBtn: document.getElementById('confirm-ok-btn'),
 
+        videoModal: document.getElementById('video-modal'),
+        videoModalTitle: document.getElementById('video-modal-title'),
+        videoModalExtLink: document.getElementById('video-modal-ext-link'),
+        videoModalCloseBtn: document.getElementById('video-modal-close-btn'),
+        videoModalPlayerWrap: document.getElementById('video-modal-player-wrap'),
+        videoModalDescWrap: document.getElementById('video-modal-desc-wrap'),
+        videoModalDesc: document.getElementById('video-modal-desc'),
+
         filterBtns: document.querySelectorAll('.filter-btn'),
+        headerVideoCount: document.getElementById('header-video-count'),
         catalogCount: document.getElementById('catalog-count'),
         catalogGrid: document.getElementById('catalog-grid'),
         catalogEmpty: document.getElementById('catalog-empty'),
@@ -793,6 +986,12 @@
         viewModeBtn: document.getElementById('view-mode-btn'),
         viewModeText: document.getElementById('view-mode-text'),
 
+        videoCatalogSection: document.getElementById('video-catalog-section'),
+        videoCatalogCount: document.getElementById('video-catalog-count'),
+        videoCatalogGrid: document.getElementById('video-catalog-grid'),
+        videoCatalogEmpty: document.getElementById('video-catalog-empty'),
+        jumpToVideoAdminLink: document.getElementById('jump-to-video-admin-link'),
+
         adminLockedView: document.getElementById('admin-locked-view'),
         adminUnlockedView: document.getElementById('admin-unlocked-view'),
         adminLoginForm: document.getElementById('admin-login-form'),
@@ -805,6 +1004,10 @@
         ghTokenInput: document.getElementById('gh-token-input'),
         ghSaveTokenBtn: document.getElementById('gh-save-token-btn'),
         ghClearTokenBtn: document.getElementById('gh-clear-token-btn'),
+
+        adminTabBtns: document.querySelectorAll('.admin-tab-btn'),
+        adminBooksPanel: document.getElementById('admin-books-panel'),
+        adminVideosPanel: document.getElementById('admin-videos-panel'),
 
         formModeTitle: document.getElementById('form-mode-title'),
         cancelEditBtn: document.getElementById('cancel-edit-btn'),
@@ -830,11 +1033,27 @@
         localPreviewBtn: document.getElementById('local-preview-btn'),
         exportMetaBtn: document.getElementById('export-meta-btn'),
         adminBooksList: document.getElementById('admin-books-list'),
-        restoreDemoBtn: document.getElementById('restore-demo-btn')
+        restoreDemoBtn: document.getElementById('restore-demo-btn'),
+
+        videoFormModeTitle: document.getElementById('video-form-mode-title'),
+        cancelVideoEditBtn: document.getElementById('cancel-video-edit-btn'),
+        uploadVideoForm: document.getElementById('upload-video-form'),
+        videoTitleInput: document.getElementById('video-title-input'),
+        videoUrlInput: document.getElementById('video-url-input'),
+        videoUrlStatus: document.getElementById('video-url-status'),
+        videoPreviewCard: document.getElementById('video-preview-card'),
+        videoPreviewThumb: document.getElementById('video-preview-thumb'),
+        videoPreviewId: document.getElementById('video-preview-id'),
+        videoDescInput: document.getElementById('video-desc-input'),
+        saveVideoBtn: document.getElementById('save-video-btn'),
+        saveVideoBtnText: document.getElementById('save-video-btn-text'),
+        localVideoPreviewBtn: document.getElementById('local-video-preview-btn'),
+        reloadVideosBtn: document.getElementById('reload-videos-btn'),
+        adminVideosList: document.getElementById('admin-videos-list')
       };
 
       /* =================================================================
-         3. 工具函式（Toast、確認視窗、編碼轉換、圖片壓縮 WebP）
+         3. 工具函式（Toast、確認視窗、分類正規化、YouTube 網址解析、WebP 轉檔）
       ================================================================= */
       function showToast(message, type = 'info') {
         const toast = document.createElement('div');
@@ -878,10 +1097,12 @@
         return url;
       }
 
+      // 自動將舊分類名稱（互動手冊／生態繪本）與新分類（導覽手冊／繪本）統一正規化
       function normalizeBookType(type) {
-        if (type === '手冊') return '互動手冊';
-        if (type === '繪本') return '生態繪本';
-        return (type === '互動手冊' || type === '生態繪本') ? type : '互動手冊';
+        const t = String(type || '').trim();
+        if (t === '繪本' || t === '生態繪本') return '繪本';
+        if (t === '導覽手冊' || t === '互動手冊' || t === '手冊') return '導覽手冊';
+        return '導覽手冊';
       }
 
       function normalizeBookSpec(spec) {
@@ -891,6 +1112,40 @@
         if (upper === 'A5') return 'A5';
         if (String(spec).trim() === '正方形') return '正方形';
         return 'A4';
+      }
+
+      // 支援各種 YouTube 網址格式解析 11 碼影片 ID
+      function extractYoutubeId(rawInput) {
+        const str = String(rawInput || '').trim();
+        if (!str) return null;
+        if (/^[A-Za-z0-9_-]{11}$/.test(str)) return str;
+
+        try {
+          const parsedUrl = new URL(str);
+          const host = parsedUrl.hostname.replace(/^www\./i, '').toLowerCase();
+
+          if (host === 'youtu.be') {
+            const id = parsedUrl.pathname.split('/').filter(Boolean)[0] || '';
+            if (/^[A-Za-z0-9_-]{11}$/.test(id)) return id;
+          }
+
+          if (host.endsWith('youtube.com') || host.endsWith('youtube-nocookie.com')) {
+            const vParam = parsedUrl.searchParams.get('v');
+            if (vParam && /^[A-Za-z0-9_-]{11}$/.test(vParam)) return vParam;
+
+            const pathMatch = parsedUrl.pathname.match(/\/(?:embed|shorts|live|v)\/([A-Za-z0-9_-]{11})/);
+            if (pathMatch && pathMatch[1]) return pathMatch[1];
+          }
+        } catch (_) {
+          // 非標準 URL 時使用正規表達式備援解析
+        }
+
+        const fallbackMatch = str.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?.*v=|embed\/|shorts\/|live\/|v\/))([A-Za-z0-9_-]{11})/);
+        return fallbackMatch ? fallbackMatch[1] : null;
+      }
+
+      function getYoutubeThumbnailUrl(youtubeId) {
+        return `https://i.ytimg.com/vi/${encodeURIComponent(youtubeId)}/hqdefault.jpg`;
       }
 
       function sanitizeFolderSegment(text) {
@@ -928,7 +1183,9 @@
           const rawType = parts[0].trim();
           const rawSpec = parts[1].trim();
           const rawTitle = parts.slice(2).join('_').trim();
-          const validType = (rawType === '互動手冊' || rawType === '生態繪本') ? rawType : null;
+          const validType = ['導覽手冊', '互動手冊', '手冊', '繪本', '生態繪本'].includes(rawType)
+            ? normalizeBookType(rawType)
+            : null;
           const validSpec = ['A4', 'A5'].includes(rawSpec.toUpperCase())
             ? rawSpec.toUpperCase()
             : (rawSpec === '正方形' ? '正方形' : null);
@@ -937,7 +1194,7 @@
             return { matched: true, type: validType, spec: validSpec, title: rawTitle };
           }
         }
-        return { matched: false, type: '互動手冊', spec: 'A4', title: String(folderName || '').trim() };
+        return { matched: false, type: '導覽手冊', spec: 'A4', title: String(folderName || '').trim() };
       }
 
       function escapeHtml(str) {
@@ -972,7 +1229,6 @@
         });
       }
 
-      // 瀏覽器端將上傳的 JPG/PNG/WebP 壓縮並轉為 WebP（寬度上限 1600px，品質 0.82）
       function compressImageToWebpBlob(fileOrBlob) {
         return new Promise((resolve, reject) => {
           const tempUrl = URL.createObjectURL(fileOrBlob);
@@ -983,11 +1239,7 @@
               let targetW = img.naturalWidth || img.width || 1200;
               let targetH = img.naturalHeight || img.height || 1600;
 
-              // 若原檔案已是 WebP 且寬度未超過上限，直接保留原檔避免重複有損壓縮
-              if (
-                fileOrBlob.type === 'image/webp' &&
-                targetW <= WEBP_MAX_WIDTH
-              ) {
+              if (fileOrBlob.type === 'image/webp' && targetW <= WEBP_MAX_WIDTH) {
                 resolve(fileOrBlob);
                 return;
               }
@@ -1008,11 +1260,8 @@
 
               canvas.toBlob(
                 (webpBlob) => {
-                  if (webpBlob) {
-                    resolve(webpBlob);
-                  } else {
-                    reject(new Error('瀏覽器轉換 WebP 失敗'));
-                  }
+                  if (webpBlob) resolve(webpBlob);
+                  else reject(new Error('瀏覽器轉換 WebP 失敗'));
                 },
                 'image/webp',
                 WEBP_QUALITY
@@ -1030,7 +1279,7 @@
       }
 
       /* =================================================================
-         4. GitHub REST API 雲端同步核心引擎
+         4. GitHub REST API 雲端同步核心引擎（支援 books.json 與 videos.json）
       ================================================================= */
       function loadSavedGithubToken() {
         try {
@@ -1104,9 +1353,7 @@
             if (errJson && errJson.message) {
               errMsg = `${errJson.message} (HTTP ${response.status})`;
             }
-          } catch (_) {
-            // 忽略非 JSON 錯誤回應
-          }
+          } catch (_) {}
           const error = new Error(errMsg);
           error.status = response.status;
           throw error;
@@ -1145,7 +1392,10 @@
 
           if (!silent) {
             showToast(`已成功連線至雲端儲存庫 ${GITHUB_CONFIG.owner}/${GITHUB_CONFIG.repo}！`, 'success');
-            await refreshAllBooks(state.activeBookId, { reloadJson: true });
+            await Promise.all([
+              refreshAllBooks(state.activeBookId, { reloadJson: true }),
+              refreshAllVideos({ reloadJson: true })
+            ]);
           }
           return true;
         } catch (err) {
@@ -1169,11 +1419,11 @@
         return false;
       }
 
-      // 從指定的 commit / branch 讀取最新雲端 books.json 原始陣列
-      async function fetchCloudBooksArrayFromApi(ref = GITHUB_CONFIG.branch) {
+      async function fetchCloudJsonArrayFromApi(repoFilePath, ref = GITHUB_CONFIG.branch) {
         try {
           const encodedRef = encodeURIComponent(ref);
-          const fileData = await githubApiRequest(`/contents/books.json?ref=${encodedRef}&_t=${Date.now()}`);
+          const cleanPath = repoFilePath.replace(/^\//, '');
+          const fileData = await githubApiRequest(`/contents/${cleanPath}?ref=${encodedRef}&_t=${Date.now()}`);
           let jsonText = '';
           if (fileData && fileData.content) {
             jsonText = decodeBase64Utf8(fileData.content);
@@ -1189,24 +1439,15 @@
         }
       }
 
-      /**
-       * 透過 GitHub Git Data API 建立單一原子 Commit 推送至雲端 main 分支
-       * （完整保留儲存庫既有圖片，絕不刪除 books/ 內任何原始檔案）
-       */
       async function commitChangesToGithub({ commitMessage, buildTreeAndCatalog }) {
-        // 1. 取得最新分支 HEAD commit 與 base tree
         const refData = await githubApiRequest(`/git/ref/heads/${GITHUB_CONFIG.branch}?_t=${Date.now()}`);
         const latestCommitSha = refData.object.sha;
         const commitData = await githubApiRequest(`/git/commits/${latestCommitSha}`);
         const baseTreeSha = commitData.tree.sha;
 
-        // 2. 讀取該 commit 上最新的 books.json 陣列，避免覆蓋其他變更
-        const currentCatalogArray = await fetchCloudBooksArrayFromApi(latestCommitSha);
-
-        // 3. 由呼叫端建立要寫入的 treeEntries 與更新後的 catalog 陣列
+        const currentCatalogArray = await fetchCloudJsonArrayFromApi('books.json', latestCommitSha);
         const { treeEntries, updatedCatalogArray } = await buildTreeAndCatalog(currentCatalogArray);
 
-        // 將更新後的根目錄 books.json 一併放入同一個 Commit Tree
         treeEntries.push({
           path: 'books.json',
           mode: '100644',
@@ -1214,40 +1455,65 @@
           content: JSON.stringify(updatedCatalogArray, null, 2) + '\n'
         });
 
-        // 4. 建立新 Git Tree -> Commit -> 更新分支指標
+        const newTree = await githubApiRequest('/git/trees', {
+          method: 'POST',
+          body: { base_tree: baseTreeSha, tree: treeEntries }
+        });
+
+        const newCommit = await githubApiRequest('/git/commits', {
+          method: 'POST',
+          body: { message: commitMessage, tree: newTree.sha, parents: [latestCommitSha] }
+        });
+
+        await githubApiRequest(`/git/refs/heads/${GITHUB_CONFIG.branch}`, {
+          method: 'PATCH',
+          body: { sha: newCommit.sha, force: false }
+        });
+
+        return { commitSha: newCommit.sha, updatedCatalogArray };
+      }
+
+      async function commitVideosToGithub({ commitMessage, transformVideos }) {
+        const refData = await githubApiRequest(`/git/ref/heads/${GITHUB_CONFIG.branch}?_t=${Date.now()}`);
+        const latestCommitSha = refData.object.sha;
+        const commitData = await githubApiRequest(`/git/commits/${latestCommitSha}`);
+        const baseTreeSha = commitData.tree.sha;
+
+        const currentVideosArray = await fetchCloudJsonArrayFromApi('videos.json', latestCommitSha);
+        const updatedVideosArray = transformVideos(currentVideosArray);
+
         const newTree = await githubApiRequest('/git/trees', {
           method: 'POST',
           body: {
             base_tree: baseTreeSha,
-            tree: treeEntries
+            tree: [
+              {
+                path: 'videos.json',
+                mode: '100644',
+                type: 'blob',
+                content: JSON.stringify(updatedVideosArray, null, 2) + '\n'
+              }
+            ]
           }
         });
 
         const newCommit = await githubApiRequest('/git/commits', {
           method: 'POST',
-          body: {
-            message: commitMessage,
-            tree: newTree.sha,
-            parents: [latestCommitSha]
-          }
+          body: { message: commitMessage, tree: newTree.sha, parents: [latestCommitSha] }
         });
 
         await githubApiRequest(`/git/refs/heads/${GITHUB_CONFIG.branch}`, {
           method: 'PATCH',
-          body: {
-            sha: newCommit.sha,
-            force: false
-          }
+          body: { sha: newCommit.sha, force: false }
         });
 
-        return { commitSha: newCommit.sha, updatedCatalogArray };
+        return { commitSha: newCommit.sha, updatedVideosArray };
       }
 
       /* =================================================================
          5. 內建 2 本精美 SVG 示範書籍產生器（books.json 尚無資料時自動啟用）
       ================================================================= */
       function buildDemoBooks() {
-        // 示範書 1：《里山生態導覽手冊》（互動手冊，A4，6頁）
         const ecoPages = [
           `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 594">
             <rect width="420" height="594" fill="#1E3A2F"/>
@@ -1259,7 +1525,7 @@
             <text x="210" y="92" text-anchor="middle" fill="#D9A05B" font-size="13" letter-spacing="4" font-family="sans-serif">SATOYAMA SUSTAINABLE BASE</text>
             <text x="210" y="398" text-anchor="middle" fill="#FCFBF8" font-size="30" font-weight="bold" font-family="serif">里山生態導覽手冊</text>
             <text x="210" y="438" text-anchor="middle" fill="#D9A05B" font-size="15" font-family="sans-serif">水里里山生態廊道・微棲地與食農觀察誌</text>
-            <text x="210" y="535" text-anchor="middle" fill="#D8CEBC" font-size="12" opacity="0.85" font-family="sans-serif">探探里山永續基地 ・ A4 互動手冊</text>
+            <text x="210" y="535" text-anchor="middle" fill="#D8CEBC" font-size="12" opacity="0.85" font-family="sans-serif">探探里山永續基地 ・ A4 導覽手冊</text>
           </svg>`,
           `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 594">
             <rect width="420" height="594" fill="#FCFBF8"/>
@@ -1327,7 +1593,6 @@
           </svg>`
         ].map(svgToBlobUrl);
 
-        // 示範書 2：《阿公的魔法竹管》（生態繪本，正方形，6頁）
         const picturePages = [
           `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
             <rect width="500" height="500" fill="#F4EAD8"/>
@@ -1340,8 +1605,8 @@
             <path d="M0 415 Q200 355 500 410 L500 500 L0 500 Z" fill="#1E3A2F"/>
             <text x="250" y="88" text-anchor="middle" fill="#946233" font-size="14" letter-spacing="4" font-family="sans-serif">SATOYAMA PICTURE BOOK</text>
             <text x="250" y="388" text-anchor="middle" fill="#FCFBF8" font-size="34" font-weight="bold" font-family="serif">阿公的魔法竹管</text>
-            <text x="250" y="426" text-anchor="middle" fill="#D9A05B" font-size="16" font-family="sans-serif">里山微棲地與農村智慧生態繪本</text>
-            <text x="250" y="472" text-anchor="middle" fill="#D8CEBC" font-size="12" font-family="sans-serif">正方形生態繪本示範 ・ 共 6 頁</text>
+            <text x="250" y="426" text-anchor="middle" fill="#D9A05B" font-size="16" font-family="sans-serif">里山微棲地與農村智慧繪本</text>
+            <text x="250" y="472" text-anchor="middle" fill="#D8CEBC" font-size="12" font-family="sans-serif">正方形繪本示範 ・ 共 6 頁</text>
           </svg>`,
           `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
             <rect width="500" height="500" fill="#FCFBF8"/>
@@ -1399,9 +1664,9 @@
             isCatalog: false,
             isPreview: false,
             title: '里山生態導覽手冊',
-            type: '互動手冊',
+            type: '導覽手冊',
             spec: 'A4',
-            description: '水里里山生態廊道 A4 直式互動手冊示範，涵蓋淺山微棲地、溪流生態與友善農耕。',
+            description: '水里里山生態廊道 A4 直式導覽手冊示範，涵蓋淺山微棲地、溪流生態與友善農耕。',
             subsidyUnit: '農業部農村發展及水土保持署南投分署',
             executingUnit: '探探里山永續基地',
             publishingUnit: '水里里山生態廊道推廣團隊',
@@ -1415,9 +1680,9 @@
             isCatalog: false,
             isPreview: false,
             title: '阿公的魔法竹管',
-            type: '生態繪本',
+            type: '繪本',
             spec: '正方形',
-            description: '1:1 正方形里山生態繪本示範，透過阿公的竹管旅店認識樹蛙與獨居蜂的共生智慧。',
+            description: '1:1 正方形里山繪本示範，透過阿公的竹管旅店認識樹蛙與獨居蜂的共生智慧。',
             subsidyUnit: '農業部農村發展及水土保持署南投分署',
             executingUnit: '探探里山永續基地',
             publishingUnit: '探探里山食農教育工作室',
@@ -1429,7 +1694,7 @@
       }
 
       /* =================================================================
-         6. 讀取雲端 books.json（優先從 API 讀取即時資料，無 CDN 延遲）
+         6. 讀取雲端 books.json 與 videos.json
       ================================================================= */
       function mapRawCatalogData(data) {
         if (!Array.isArray(data)) return [];
@@ -1458,19 +1723,17 @@
       }
 
       async function fetchBooksJson() {
-        // 若管理者瀏覽器已綁定 GitHub Token，直接從 GitHub API 讀取最新 Commit，零 CDN 快取延遲
         if (state.githubToken) {
           try {
-            const apiData = await fetchCloudBooksArrayFromApi(GITHUB_CONFIG.branch);
+            const apiData = await fetchCloudJsonArrayFromApi('books.json', GITHUB_CONFIG.branch);
             state.isGithubVerified = true;
             updateGithubStatusBadge();
             return mapRawCatalogData(apiData);
           } catch (err) {
-            console.warn('透過 GitHub API 讀取即時目錄失敗，改由靜態 books.json 讀取：', err);
+            console.warn('透過 GitHub API 讀取即時書冊目錄失敗，改由靜態 books.json 讀取：', err);
           }
         }
 
-        // 一般公開訪客直接讀取同源靜態 ./books.json
         try {
           const response = await fetch(`./books.json?_t=${Date.now()}`, { cache: 'no-store' });
           if (!response.ok) return [];
@@ -1478,6 +1741,47 @@
           return mapRawCatalogData(data);
         } catch (err) {
           console.info('尚未讀取到 books.json 或目前無館藏資料，將退回內建示範書籍：', err);
+          return [];
+        }
+      }
+
+      function mapRawVideosData(data) {
+        if (!Array.isArray(data)) return [];
+        return data
+          .map((item, idx) => {
+            if (!item) return null;
+            const ytId = extractYoutubeId(item.youtubeId || item.url);
+            if (!ytId) return null;
+            return {
+              id: String(item.id || `video-${idx + 1}`),
+              isCloud: true,
+              isPreview: false,
+              title: String(item.title || '未命名影片'),
+              description: String(item.description || ''),
+              url: String(item.url || `https://www.youtube.com/watch?v=${ytId}`),
+              youtubeId: ytId,
+              createdAt: Number(item.createdAt) || (idx + 1)
+            };
+          })
+          .filter(Boolean);
+      }
+
+      async function fetchVideosJson() {
+        if (state.githubToken) {
+          try {
+            const apiData = await fetchCloudJsonArrayFromApi('videos.json', GITHUB_CONFIG.branch);
+            return mapRawVideosData(apiData);
+          } catch (err) {
+            console.warn('透過 GitHub API 讀取即時影音目錄失敗，改由靜態 videos.json 讀取：', err);
+          }
+        }
+
+        try {
+          const response = await fetch(`./videos.json?_t=${Date.now()}`, { cache: 'no-store' });
+          if (!response.ok) return [];
+          const data = await response.json();
+          return mapRawVideosData(data);
+        } catch (err) {
           return [];
         }
       }
@@ -1494,13 +1798,11 @@
       function saveHiddenDemoIds() {
         try {
           localStorage.setItem(HIDDEN_DEMOS_KEY, JSON.stringify(state.hiddenDemoIds));
-        } catch (err) {
-          // 忽略儲存空間例外
-        }
+        } catch (_) {}
       }
 
       /* =================================================================
-         7. 整合書籍清單並渲染書架目錄與管理清單
+         7. 整合書籍清單與影音清單並渲染畫面
       ================================================================= */
       async function refreshAllBooks(preferredActiveId = null, options = {}) {
         const { reloadJson = false, directCatalogArray = null } = options;
@@ -1511,11 +1813,9 @@
           state.catalogRawBooks = await fetchBooksJson();
         }
 
-        // 釋放舊的暫存 ObjectURL 避免記憶體洩漏
         state.objectUrls.forEach(url => URL.revokeObjectURL(url));
         state.objectUrls = [];
 
-        // 1. 本機暫存預覽作品
         const localPreviews = [...state.previewBooks]
           .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
           .map(record => {
@@ -1542,14 +1842,12 @@
             };
           });
 
-        // 2. 若雲端 books.json 有資料則顯示雲端館藏；若無則退回顯示內建 2 本示範書
         const publishedOrDemoBooks = state.catalogRawBooks.length > 0
           ? state.catalogRawBooks
           : buildDemoBooks().filter(b => !state.hiddenDemoIds.includes(b.id));
 
         state.books = [...localPreviews, ...publishedOrDemoBooks];
 
-        // 決定目前啟用的書籍
         if (preferredActiveId && state.books.some(b => b.id === preferredActiveId)) {
           state.activeBookId = preferredActiveId;
         } else if (!state.books.some(b => b.id === state.activeBookId)) {
@@ -1559,6 +1857,24 @@
         renderCatalog();
         renderAdminBooksList();
         loadActiveBook(false);
+      }
+
+      async function refreshAllVideos(options = {}) {
+        const { reloadJson = false, directVideosArray = null } = options;
+
+        if (Array.isArray(directVideosArray)) {
+          state.cloudRawVideos = mapRawVideosData(directVideosArray);
+        } else if (reloadJson) {
+          state.cloudRawVideos = await fetchVideosJson();
+        }
+
+        const localVideoPreviews = [...state.previewVideos]
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+        state.videos = [...localVideoPreviews, ...state.cloudRawVideos];
+
+        renderVideoCatalog();
+        renderAdminVideosList();
       }
 
       function getFilteredBooks() {
@@ -1623,7 +1939,92 @@
       }
 
       /* =================================================================
-         8. 3D 翻頁書閱讀器引擎
+         8. 影音目錄渲染與嵌入式 YouTube 播放視窗控制
+      ================================================================= */
+      function renderVideoCatalog() {
+        const count = state.videos.length;
+        el.videoCatalogCount.textContent = `${count} 部`;
+        if (el.headerVideoCount) el.headerVideoCount.textContent = String(count);
+        el.videoCatalogGrid.innerHTML = '';
+
+        if (count === 0) {
+          el.videoCatalogEmpty.classList.remove('hidden');
+          return;
+        }
+        el.videoCatalogEmpty.classList.add('hidden');
+
+        state.videos.forEach(video => {
+          const thumbUrl = getYoutubeThumbnailUrl(video.youtubeId);
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'group text-left bg-white border border-paper-200 hover:border-forest-700/60 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-200 flex flex-col';
+
+          card.innerHTML = `
+            <div class="relative aspect-video w-full bg-forest-900 overflow-hidden">
+              <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(video.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 opacity-95 group-hover:opacity-100" />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent"></div>
+              <div class="absolute inset-0 flex items-center justify-center">
+                <div class="w-13 h-13 w-12 h-12 rounded-full bg-forest-900/85 group-hover:bg-amberwood-500 text-paper-50 border-2 border-paper-50/80 flex items-center justify-center shadow-lg transform group-hover:scale-110 transition-all duration-200">
+                  <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                </div>
+              </div>
+              ${video.isPreview ? '<span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-amberwood-500 text-paper-50 text-[11px] font-semibold shadow">本機暫存</span>' : ''}
+              <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/70 text-paper-50 text-[11px] font-medium">點擊觀賞影片</span>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between">
+              <div>
+                <h3 class="font-bold text-base text-forest-900 group-hover:text-forest-700 transition line-clamp-2">${escapeHtml(video.title)}</h3>
+                ${video.description
+                  ? `<p class="text-xs sm:text-sm text-warmgray-600 mt-1.5 line-clamp-2 leading-relaxed">${escapeHtml(video.description)}</p>`
+                  : '<p class="text-xs text-warmgray-600/60 mt-1.5">點擊開啟嵌入播放視窗</p>'}
+              </div>
+            </div>
+          `;
+
+          card.addEventListener('click', () => openVideoModal(video));
+          el.videoCatalogGrid.appendChild(card);
+        });
+      }
+
+      function openVideoModal(video) {
+        if (!video || !video.youtubeId) return;
+
+        el.videoModalTitle.textContent = video.title || '影片播放';
+        el.videoModalExtLink.href = `https://www.youtube.com/watch?v=${encodeURIComponent(video.youtubeId)}`;
+
+        if (video.description && video.description.trim()) {
+          el.videoModalDesc.textContent = video.description;
+          el.videoModalDescWrap.classList.remove('hidden');
+        } else {
+          el.videoModalDesc.textContent = '';
+          el.videoModalDescWrap.classList.add('hidden');
+        }
+
+        const embedSrc = `https://www.youtube.com/embed/${encodeURIComponent(video.youtubeId)}?autoplay=1&rel=0&playsinline=1`;
+        el.videoModalPlayerWrap.innerHTML = `
+          <iframe
+            class="w-full h-full border-0"
+            src="${escapeHtml(embedSrc)}"
+            title="${escapeHtml(video.title || 'YouTube video player')}"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen
+          ></iframe>
+        `;
+
+        el.videoModal.classList.remove('hidden');
+        el.videoModal.classList.add('flex');
+      }
+
+      function closeVideoModal() {
+        if (el.videoModal.classList.contains('hidden')) return;
+        el.videoModalPlayerWrap.innerHTML = '';
+        el.videoModal.classList.add('hidden');
+        el.videoModal.classList.remove('flex');
+      }
+
+      /* =================================================================
+         9. 3D 翻頁書閱讀器引擎
       ================================================================= */
       function getActiveBook() {
         return state.books.find(b => b.id === state.activeBookId) || null;
@@ -1678,7 +2079,6 @@
         el.activeBookDesc.textContent = book.description || '點擊書頁或使用下方按鈕翻閱。';
         renderActiveBookUnits(book);
 
-        // 確保頁碼不超出邊界
         const maxSpread = Math.max(0, Math.ceil(book.pages.length / 2) - 1);
         state.currentSpread = Math.min(state.currentSpread, maxSpread);
         state.currentSinglePage = Math.min(state.currentSinglePage, Math.max(0, book.pages.length - 1));
@@ -1750,11 +2150,8 @@
         card.addEventListener('click', (e) => {
           const rect = card.getBoundingClientRect();
           const clickX = e.clientX - rect.left;
-          if (clickX < rect.width * 0.35) {
-            goPrevPage();
-          } else {
-            goNextPage();
-          }
+          if (clickX < rect.width * 0.35) goPrevPage();
+          else goNextPage();
         });
 
         el.bookContainer.appendChild(card);
@@ -1772,7 +2169,6 @@
         const spread = document.createElement('div');
         spread.className = 'book-spread';
 
-        // 左底頁（第 1 頁）
         const leftBase = document.createElement('div');
         leftBase.className = 'page-half left-base';
         leftBase.innerHTML = `
@@ -1782,7 +2178,6 @@
         leftBase.addEventListener('click', () => goPrevPage());
         spread.appendChild(leftBase);
 
-        // 右底頁（最後一頁，若總頁數為奇數則顯示留白頁）
         const rightBase = document.createElement('div');
         rightBase.className = 'page-half right-base';
         const lastRightUrl = totalPages % 2 === 0 ? pages[totalPages - 1] : null;
@@ -1804,7 +2199,6 @@
         rightBase.addEventListener('click', () => goNextPage());
         spread.appendChild(rightBase);
 
-        // 中間可翻動書頁片 (Sheets)
         for (let i = 0; i < numSheets; i++) {
           const frontPageIdx = i * 2 + 1;
           const backPageIdx = i * 2 + 2;
@@ -1827,11 +2221,8 @@
           `;
 
           sheet.addEventListener('click', () => {
-            if (sheet.classList.contains('flipped')) {
-              goPrevPage();
-            } else {
-              goNextPage();
-            }
+            if (sheet.classList.contains('flipped')) goPrevPage();
+            else goNextPage();
           });
 
           spread.appendChild(sheet);
@@ -1860,7 +2251,6 @@
         el.nextPageBtn.disabled = atEnd;
         el.stageNextBtn.disabled = atEnd;
 
-        // 同步更新閱讀進度條
         const progress = maxIndex <= 0 ? 100 : Math.round(((current + 1) / (maxIndex + 1)) * 100);
         if (el.readingProgressBar) el.readingProgressBar.style.width = `${progress}%`;
         if (el.readingProgressPercent) el.readingProgressPercent.textContent = `${progress}%`;
@@ -1943,7 +2333,7 @@
       }
 
       /* =================================================================
-         9. 全螢幕控制（原生 Fullscreen API + 滿版備援模式）
+         10. 全螢幕控制
       ================================================================= */
       function updateFullscreenUI() {
         const isFs = Boolean(document.fullscreenElement) || state.isPseudoFullscreen;
@@ -1983,11 +2373,28 @@
       }
 
       /* =================================================================
-         10. 管理者專區（雲端編輯同步、新書自動轉 WebP 上傳、雲端下架）
+         11. 管理者專區：分頁切換、書冊管理與影音目錄管理
       ================================================================= */
+      function switchAdminTab(tabName) {
+        state.activeAdminTab = tabName === 'videos' ? 'videos' : 'books';
+        const isVideos = state.activeAdminTab === 'videos';
+
+        el.adminBooksPanel.classList.toggle('hidden', isVideos);
+        el.adminVideosPanel.classList.toggle('hidden', !isVideos);
+
+        el.adminTabBtns.forEach(btn => {
+          const active = btn.dataset.adminTab === state.activeAdminTab;
+          btn.className = `admin-tab-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition ${
+            active
+              ? 'bg-amberwood-500 text-paper-50 shadow'
+              : 'text-paper-200 hover:bg-forest-800'
+          }`;
+        });
+      }
+
       function getFormValues() {
         const title = el.bookTitleInput.value.trim();
-        const type = document.querySelector('input[name="book-type"]:checked')?.value || '互動手冊';
+        const type = document.querySelector('input[name="book-type"]:checked')?.value || '導覽手冊';
         const spec = document.querySelector('input[name="book-spec"]:checked')?.value || 'A4';
         const description = el.bookDescInput.value.trim();
         const subsidyUnit = el.bookSubsidyInput.value.trim();
@@ -2049,6 +2456,7 @@
         if (!unlocked) {
           el.adminPasswordInput.value = '';
           exitEditMode();
+          exitVideoEditMode();
         }
       }
 
@@ -2129,7 +2537,6 @@
           });
         });
 
-        // 若從資料夾匯入且目前非編輯既有雲端作品，自動依「類型_規格_書名」填入表單
         if (folderName && !state.editingCatalogId) {
           const parsed = parseFolderConvention(folderName);
           if (parsed.matched) {
@@ -2153,7 +2560,6 @@
         );
       }
 
-      // 遞迴讀取拖曳進來的資料夾與檔案
       async function readDroppedEntries(dataTransferItems) {
         const collectedFiles = [];
         let detectedFolderName = '';
@@ -2206,9 +2612,7 @@
 
       function clearDraftPages() {
         state.draftPages.forEach(item => {
-          if (item.isBlobUrl && item.url) {
-            URL.revokeObjectURL(item.url);
-          }
+          if (item.isBlobUrl && item.url) URL.revokeObjectURL(item.url);
         });
         state.draftPages = [];
         el.pageFilesInput.value = '';
@@ -2223,6 +2627,7 @@
           return;
         }
 
+        switchAdminTab('books');
         clearDraftPages();
         state.editingPreviewId = null;
         state.editingCatalogId = null;
@@ -2230,7 +2635,6 @@
         state.editingCreatedAt = Date.now();
 
         if (currentBook.isCatalog) {
-          // 既有雲端作品：秒開載入既有頁面參照，不需重新下載或重傳未變動的圖片
           state.editingCatalogId = currentBook.id;
           const rawPages = currentBook.rawPages || currentBook.pages;
           rawPages.forEach((rawPath, idx) => {
@@ -2310,7 +2714,7 @@
         state.editingCatalogId = null;
         state.editingDemoId = null;
         state.editingCreatedAt = null;
-        el.formModeTitle.textContent = '新增翻頁手冊／繪本至雲端';
+        el.formModeTitle.textContent = '新增導覽手冊／繪本至雲端';
         el.cancelEditBtn.classList.add('hidden');
         el.saveBookBtnText.textContent = '上傳新書並同步發佈至雲端';
         el.uploadBookForm.reset();
@@ -2418,7 +2822,270 @@
       }
 
       /* =================================================================
-         11. 執行雲端同步儲存／新書發佈／雲端下架與本機暫存預覽
+         12. 影音目錄後台管理邏輯（即時網址預覽、新增／編輯／下架雲端同步）
+      ================================================================= */
+      function updateVideoUrlPreview() {
+        const rawUrl = el.videoUrlInput.value.trim();
+        if (!rawUrl) {
+          el.videoPreviewCard.classList.add('hidden');
+          el.videoUrlStatus.textContent = '支援一般 YouTube 網址、youtu.be 短網址、Shorts 與嵌入網址。';
+          el.videoUrlStatus.className = 'text-xs text-warmgray-600 mt-1';
+          return;
+        }
+
+        const ytId = extractYoutubeId(rawUrl);
+        if (ytId) {
+          el.videoPreviewThumb.src = getYoutubeThumbnailUrl(ytId);
+          el.videoPreviewId.textContent = `YouTube ID: ${ytId}`;
+          el.videoPreviewCard.classList.remove('hidden');
+          el.videoUrlStatus.textContent = '已成功辨識 YouTube 影片網址！';
+          el.videoUrlStatus.className = 'text-xs text-forest-700 font-medium mt-1';
+        } else {
+          el.videoPreviewCard.classList.add('hidden');
+          el.videoUrlStatus.textContent = '尚未辨識出有效的 YouTube 影片 ID，請確認網址格式是否正確。';
+          el.videoUrlStatus.className = 'text-xs text-red-600 mt-1';
+        }
+      }
+
+      function enterVideoEditMode(videoId) {
+        const target = state.videos.find(v => v.id === videoId);
+        if (!target) {
+          showToast('找不到指定的影音資料', 'error');
+          return;
+        }
+
+        switchAdminTab('videos');
+        state.editingVideoId = target.id;
+        state.editingVideoIsPreview = Boolean(target.isPreview);
+
+        el.videoFormModeTitle.textContent = `編輯影音作品：${target.title}`;
+        el.cancelVideoEditBtn.classList.remove('hidden');
+        el.saveVideoBtnText.textContent = target.isPreview
+          ? '發佈此影片並同步至雲端'
+          : '儲存影片修改並同步至雲端';
+
+        el.videoTitleInput.value = target.title || '';
+        el.videoUrlInput.value = target.url || `https://www.youtube.com/watch?v=${target.youtubeId}`;
+        el.videoDescInput.value = target.description || '';
+        updateVideoUrlPreview();
+        renderAdminVideosList();
+
+        el.uploadVideoForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showToast(`已載入影片《${target.title}》進行編輯`, 'info');
+      }
+
+      function exitVideoEditMode() {
+        state.editingVideoId = null;
+        state.editingVideoIsPreview = false;
+        el.videoFormModeTitle.textContent = '新增 YouTube 影片至影音目錄';
+        el.cancelVideoEditBtn.classList.add('hidden');
+        el.saveVideoBtnText.textContent = '新增影片並同步發佈至雲端';
+        el.uploadVideoForm.reset();
+        updateVideoUrlPreview();
+        renderAdminVideosList();
+      }
+
+      function renderAdminVideosList() {
+        el.adminVideosList.innerHTML = '';
+        if (state.videos.length === 0) {
+          el.adminVideosList.innerHTML = '<p class="text-sm text-paper-300/70 text-center py-8">目前尚無上架的 YouTube 影片。</p>';
+          return;
+        }
+
+        state.videos.forEach(video => {
+          const isEditing = state.editingVideoId === video.id;
+          const thumbUrl = getYoutubeThumbnailUrl(video.youtubeId);
+          const sourceBadge = video.isPreview
+            ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amberwood-500 text-paper-50 font-semibold">本機暫存</span>'
+            : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-900/80 text-emerald-200 border border-emerald-400/30">雲端已上架</span>';
+          const deleteLabel = video.isPreview ? '移除' : '下架';
+
+          const row = document.createElement('div');
+          row.className = `flex items-center justify-between gap-3 p-3 rounded-xl border transition ${
+            isEditing
+              ? 'bg-forest-700/80 border-amberwood-400 ring-1 ring-amberwood-400/60'
+              : 'bg-forest-800/70 border-forest-700/80'
+          }`;
+
+          row.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(video.title)}" class="w-16 aspect-video rounded-lg object-cover bg-forest-900 shrink-0" />
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                  ${sourceBadge}
+                  ${isEditing ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-paper-50 text-forest-900 font-semibold">編輯中</span>' : ''}
+                </div>
+                <p class="text-sm font-semibold text-paper-50 truncate">${escapeHtml(video.title)}</p>
+                ${video.description ? `<p class="text-[11px] text-paper-300/85 truncate mt-0.5">${escapeHtml(video.description)}</p>` : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-edit-video="${escapeHtml(video.id)}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amberwood-500/25 hover:bg-amberwood-500/40 text-amberwood-300 text-xs font-medium border border-amberwood-400/40 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                編輯
+              </button>
+              <button type="button" data-delete-video="${escapeHtml(video.id)}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-900/60 hover:bg-red-800 text-red-100 text-xs font-medium border border-red-700/50 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                ${deleteLabel}
+              </button>
+            </div>
+          `;
+          el.adminVideosList.appendChild(row);
+        });
+      }
+
+      async function handleCloudSaveVideo() {
+        if (state.isSyncing) return;
+        const title = el.videoTitleInput.value.trim();
+        const rawUrl = el.videoUrlInput.value.trim();
+        const description = el.videoDescInput.value.trim();
+        const youtubeId = extractYoutubeId(rawUrl);
+
+        if (!title) {
+          showToast('請輸入影片標題', 'error');
+          el.videoTitleInput.focus();
+          return;
+        }
+        if (!youtubeId) {
+          showToast('請貼上有效的 YouTube 影片網址', 'error');
+          el.videoUrlInput.focus();
+          return;
+        }
+        if (!requireGithubTokenOrPrompt()) return;
+
+        state.isSyncing = true;
+        el.saveVideoBtn.disabled = true;
+        const isEditingCloud = Boolean(state.editingVideoId && !state.editingVideoIsPreview);
+        const editingPreviewIdSnapshot = state.editingVideoIsPreview ? state.editingVideoId : null;
+        const targetId = isEditingCloud ? state.editingVideoId : `video-${Date.now()}`;
+
+        try {
+          el.saveVideoBtnText.textContent = '正在同步影音目錄至雲端...';
+
+          const videoRecord = {
+            id: targetId,
+            title,
+            description,
+            url: rawUrl,
+            youtubeId,
+            createdAt: Date.now()
+          };
+
+          const result = await commitVideosToGithub({
+            commitMessage: isEditingCloud
+              ? `網頁管理後台：更新影音《${title}》`
+              : `網頁管理後台：新增影音《${title}》`,
+            transformVideos: (currentVideos) => {
+              const list = [...currentVideos];
+              const idx = list.findIndex(v => v && v.id === targetId);
+              if (idx >= 0) {
+                videoRecord.createdAt = list[idx].createdAt || videoRecord.createdAt;
+                list[idx] = videoRecord;
+              } else {
+                list.push(videoRecord);
+              }
+              return list;
+            }
+          });
+
+          if (editingPreviewIdSnapshot) {
+            state.previewVideos = state.previewVideos.filter(v => v.id !== editingPreviewIdSnapshot);
+          }
+
+          state.isGithubVerified = true;
+          updateGithubStatusBadge();
+          exitVideoEditMode();
+          await refreshAllVideos({ directVideosArray: result.updatedVideosArray });
+          el.videoCatalogSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+          showToast(
+            isEditingCloud
+              ? `影片《${title}》修改已同步至雲端！`
+              : `影片《${title}》已新增並發佈至雲端影音目錄！`,
+            'success'
+          );
+        } catch (err) {
+          console.error('影音雲端同步失敗：', err);
+          showToast(`影音雲端同步失敗：${err.message}`, 'error');
+        } finally {
+          state.isSyncing = false;
+          el.saveVideoBtn.disabled = false;
+          el.saveVideoBtnText.textContent = state.editingVideoId
+            ? '儲存影片修改並同步至雲端'
+            : '新增影片並同步發佈至雲端';
+        }
+      }
+
+      async function handleCloudDeleteVideo(video) {
+        if (state.isSyncing) return;
+        if (!requireGithubTokenOrPrompt()) return;
+
+        state.isSyncing = true;
+        try {
+          showToast(`正在將影片《${video.title}》從雲端下架...`, 'info');
+          const result = await commitVideosToGithub({
+            commitMessage: `網頁管理後台：下架影音《${video.title}》`,
+            transformVideos: (currentVideos) => currentVideos.filter(v => v && v.id !== video.id)
+          });
+
+          if (state.editingVideoId === video.id) {
+            exitVideoEditMode();
+          }
+
+          await refreshAllVideos({ directVideosArray: result.updatedVideosArray });
+          showToast(`已從雲端影音目錄下架《${video.title}》`, 'success');
+        } catch (err) {
+          console.error('影音下架失敗：', err);
+          showToast(`影音下架失敗：${err.message}`, 'error');
+        } finally {
+          state.isSyncing = false;
+        }
+      }
+
+      function handleLocalVideoPreview() {
+        const title = el.videoTitleInput.value.trim();
+        const rawUrl = el.videoUrlInput.value.trim();
+        const description = el.videoDescInput.value.trim();
+        const youtubeId = extractYoutubeId(rawUrl);
+
+        if (!title) {
+          showToast('請輸入影片標題', 'error');
+          el.videoTitleInput.focus();
+          return;
+        }
+        if (!youtubeId) {
+          showToast('請貼上有效的 YouTube 影片網址', 'error');
+          el.videoUrlInput.focus();
+          return;
+        }
+
+        const targetId = (state.editingVideoId && state.editingVideoIsPreview)
+          ? state.editingVideoId
+          : `preview-video-${Date.now()}`;
+
+        const previewObj = {
+          id: targetId,
+          isCloud: false,
+          isPreview: true,
+          title,
+          description,
+          url: rawUrl,
+          youtubeId,
+          createdAt: Date.now()
+        };
+
+        const idx = state.previewVideos.findIndex(v => v.id === targetId);
+        if (idx >= 0) state.previewVideos[idx] = previewObj;
+        else state.previewVideos.push(previewObj);
+
+        exitVideoEditMode();
+        refreshAllVideos();
+        el.videoCatalogSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast(`已套用影片《${title}》本機暫存預覽（注意：尚未同步至雲端）`, 'info');
+      }
+
+      /* =================================================================
+         13. 書冊雲端同步儲存／新書發佈／雲端下架與本機暫存預覽
       ================================================================= */
       async function handleCloudSaveAndPublish() {
         if (state.isSyncing) return;
@@ -2433,9 +3100,7 @@
           showToast('請至少保留或上傳 1 張頁面圖片', 'error');
           return;
         }
-        if (!requireGithubTokenOrPrompt()) {
-          return;
-        }
+        if (!requireGithubTokenOrPrompt()) return;
 
         state.isSyncing = true;
         el.saveBookBtn.disabled = true;
@@ -2462,7 +3127,6 @@
                 targetBookId = exists ? `${baseFolder}_${Date.now().toString().slice(-5)}` : baseFolder;
               }
 
-              // 處理所有頁面：既有雲端路徑直接沿用；新上傳檔案於瀏覽器壓縮為 WebP 並建立 Git Blob
               const finalPages = [];
               const newFilesTotal = state.draftPages.filter(p => !p.existingPath).length;
               let uploadedNewCount = 0;
@@ -2480,13 +3144,9 @@
 
                   const createdBlob = await githubApiRequest('/git/blobs', {
                     method: 'POST',
-                    body: {
-                      content: base64Content,
-                      encoding: 'base64'
-                    }
+                    body: { content: base64Content, encoding: 'base64' }
                   });
 
-                  // 若為全新書籍以 1.webp..N.webp 命名；若於既有書籍補頁則加上時間戳避免覆蓋原圖片
                   const fileName = isUpdatingCatalog
                     ? `page_${Date.now()}_${i + 1}.webp`
                     : `${i + 1}.webp`;
@@ -2504,7 +3164,6 @@
 
               el.saveBookBtnText.textContent = '正在寫入雲端設定檔與目錄...';
 
-              // 同步寫入該作品子資料夾的 meta.json，確保與本機 build_catalog.py 完全相通
               const metaObject = {
                 title,
                 type,
@@ -2548,7 +3207,6 @@
             }
           });
 
-          // 若原本是由「本機暫存預覽」升級發佈至雲端，清除該筆暫存預覽避免重複
           if (editingPreviewIdSnapshot) {
             state.previewBooks = state.previewBooks.filter(b => b.id !== editingPreviewIdSnapshot);
           }
@@ -2564,7 +3222,7 @@
 
           showToast(
             isUpdatingCatalog
-              ? `《${title}》修改已成功同步至 GitHub 雲端！（公開網頁約 30～60 秒內完成全球 CDN 更新）`
+              ? `《${title}》修改已成功同步至 GitHub 雲端！`
               : `《${title}》已成功上傳並發佈至 GitHub 雲端！`,
             'success'
           );
@@ -2593,8 +3251,6 @@
             commitMessage: `網頁管理後台：下架《${book.title}》（保留原始圖片）`,
             buildTreeAndCatalog: async (currentCatalogArray) => {
               const treeEntries = [];
-
-              // 於 meta.json 標記 hidden: true，絕不刪除 books/ 內任何圖片檔案
               const metaObject = {
                 title: book.title,
                 type: book.type,
@@ -2614,18 +3270,12 @@
                 content: JSON.stringify(metaObject, null, 2) + '\n'
               });
 
-              const updatedCatalogArray = currentCatalogArray.filter(
-                item => item && item.id !== book.id
-              );
-
+              const updatedCatalogArray = currentCatalogArray.filter(item => item && item.id !== book.id);
               return { treeEntries, updatedCatalogArray };
             }
           });
 
-          if (state.editingCatalogId === book.id) {
-            exitEditMode();
-          }
-
+          if (state.editingCatalogId === book.id) exitEditMode();
           await refreshAllBooks(null, { directCatalogArray: result.updatedCatalogArray });
           showToast(`已將《${book.title}》從雲端書架下架（原始圖片仍安全保留於 books/ 資料夾）`, 'success');
         } catch (err) {
@@ -2672,11 +3322,8 @@
           };
 
           const idx = state.previewBooks.findIndex(b => b.id === targetId);
-          if (idx >= 0) {
-            state.previewBooks[idx] = previewRecord;
-          } else {
-            state.previewBooks.push(previewRecord);
-          }
+          if (idx >= 0) state.previewBooks[idx] = previewRecord;
+          else state.previewBooks.push(previewRecord);
 
           exitEditMode();
           state.currentSpread = 0;
@@ -2691,7 +3338,7 @@
       }
 
       /* =================================================================
-         12. 事件綁定與初始化
+         14. 事件綁定與初始化
       ================================================================= */
       function bindEvents() {
         // 確認視窗按鈕
@@ -2702,7 +3349,13 @@
           if (typeof cb === 'function') cb();
         });
 
-        // 分類篩選切換
+        // YouTube 嵌入播放視窗關閉事件
+        el.videoModalCloseBtn.addEventListener('click', closeVideoModal);
+        el.videoModal.addEventListener('click', (e) => {
+          if (e.target === el.videoModal) closeVideoModal();
+        });
+
+        // 頂部分類篩選切換
         el.filterBtns.forEach(btn => {
           btn.addEventListener('click', () => {
             state.activeFilter = btn.dataset.filter;
@@ -2718,6 +3371,17 @@
           });
         });
 
+        // 點擊「前往管理區新增影音」時自動切換到影音管理分頁
+        if (el.jumpToVideoAdminLink) {
+          el.jumpToVideoAdminLink.addEventListener('click', () => {
+            if (state.isAdminUnlocked) {
+              switchAdminTab('videos');
+            } else {
+              state.activeAdminTab = 'videos';
+            }
+          });
+        }
+
         // 翻頁與檢視模式控制
         el.prevPageBtn.addEventListener('click', goPrevPage);
         el.nextPageBtn.addEventListener('click', goNextPage);
@@ -2727,16 +3391,24 @@
         el.fullscreenBtn.addEventListener('click', toggleFullscreen);
         document.addEventListener('fullscreenchange', updateFullscreenUI);
 
-        // 鍵盤方向鍵與 ESC 退出備援全螢幕
+        // 鍵盤方向鍵與 ESC 退出影片視窗或備援全螢幕
         document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (!el.videoModal.classList.contains('hidden')) {
+              closeVideoModal();
+              return;
+            }
+            if (state.isPseudoFullscreen) {
+              state.isPseudoFullscreen = false;
+              el.previewSection.classList.remove('pseudo-fullscreen');
+              updateFullscreenUI();
+              return;
+            }
+          }
+          if (!el.videoModal.classList.contains('hidden')) return;
           if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
           if (e.key === 'ArrowRight') goNextPage();
           if (e.key === 'ArrowLeft') goPrevPage();
-          if (e.key === 'Escape' && state.isPseudoFullscreen) {
-            state.isPseudoFullscreen = false;
-            el.previewSection.classList.remove('pseudo-fullscreen');
-            updateFullscreenUI();
-          }
         });
 
         // 手機觸控左右滑動翻頁
@@ -2765,6 +3437,7 @@
           const inputPass = el.adminPasswordInput.value.trim();
           if (inputPass === ADMIN_PASSCODE) {
             setAdminUnlocked(true);
+            switchAdminTab(state.activeAdminTab);
             showToast('雲端管理後台已解鎖', 'success');
           } else {
             el.adminLoginError.classList.remove('hidden');
@@ -2775,6 +3448,11 @@
         el.adminLogoutBtn.addEventListener('click', () => {
           setAdminUnlocked(false);
           showToast('已鎖定管理專區', 'info');
+        });
+
+        // 管理分頁切換（書冊管理 / 影音管理）
+        el.adminTabBtns.forEach(btn => {
+          btn.addEventListener('click', () => switchAdminTab(btn.dataset.adminTab));
         });
 
         // GitHub 雲端金鑰驗證與清除
@@ -2798,24 +3476,22 @@
           showToast('已從本機瀏覽器清除 GitHub 金鑰', 'info');
         });
 
+        // 書冊表單事件
         el.cancelEditBtn.addEventListener('click', () => {
           exitEditMode();
           showToast('已取消編輯模式', 'info');
         });
 
-        // 即時更新建議資料夾命名提示
         el.bookTitleInput.addEventListener('input', updateFolderPathHint);
         document.querySelectorAll('input[name="book-type"], input[name="book-spec"]').forEach(radio => {
           radio.addEventListener('change', updateFolderPathHint);
         });
 
-        // 主要表單送出：直接同步至 GitHub 雲端
         el.uploadBookForm.addEventListener('submit', async (e) => {
           e.preventDefault();
           await handleCloudSaveAndPublish();
         });
 
-        // 輔助按鈕：本機暫存預覽 & 匯出 meta.json
         el.localPreviewBtn.addEventListener('click', handleLocalTemporaryPreview);
         el.exportMetaBtn.addEventListener('click', exportMetaJsonFile);
 
@@ -2867,7 +3543,6 @@
           await addDraftFiles(e.dataTransfer.files);
         });
 
-        // 頁面排序與移除代理事件
         el.draftPagesGrid.addEventListener('click', (e) => {
           const removeBtn = e.target.closest('[data-remove-draft]');
           const leftBtn = e.target.closest('[data-move-left]');
@@ -2876,9 +3551,7 @@
           if (removeBtn) {
             const idx = Number(removeBtn.dataset.removeDraft);
             const removed = state.draftPages[idx];
-            if (removed?.isBlobUrl && removed.url) {
-              URL.revokeObjectURL(removed.url);
-            }
+            if (removed?.isBlobUrl && removed.url) URL.revokeObjectURL(removed.url);
             state.draftPages.splice(idx, 1);
             renderDraftPages();
           } else if (leftBtn) {
@@ -2911,7 +3584,7 @@
           showToast('已清空頁面清單', 'info');
         });
 
-        // 右側管理清單：編輯、雲端下架或移除暫存
+        // 書冊管理清單點擊（編輯 / 下架）
         el.adminBooksList.addEventListener('click', (e) => {
           const editBtn = e.target.closest('[data-edit-book]');
           if (editBtn) {
@@ -2962,12 +3635,68 @@
           );
         });
 
-        // 重新從雲端同步最新目錄
         el.restoreDemoBtn.addEventListener('click', async () => {
           state.hiddenDemoIds = [];
           saveHiddenDemoIds();
           await refreshAllBooks(null, { reloadJson: true });
-          showToast('已從雲端重新同步最新館藏目錄', 'success');
+          showToast('已從雲端重新同步最新書冊目錄', 'success');
+        });
+
+        // 影音目錄表單與管理清單事件
+        el.videoUrlInput.addEventListener('input', updateVideoUrlPreview);
+
+        el.cancelVideoEditBtn.addEventListener('click', () => {
+          exitVideoEditMode();
+          showToast('已取消影音編輯模式', 'info');
+        });
+
+        el.uploadVideoForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          await handleCloudSaveVideo();
+        });
+
+        el.localVideoPreviewBtn.addEventListener('click', handleLocalVideoPreview);
+
+        el.reloadVideosBtn.addEventListener('click', async () => {
+          await refreshAllVideos({ reloadJson: true });
+          showToast('已從雲端重新同步最新影音目錄', 'success');
+        });
+
+        el.adminVideosList.addEventListener('click', (e) => {
+          const editBtn = e.target.closest('[data-edit-video]');
+          if (editBtn) {
+            enterVideoEditMode(editBtn.dataset.editVideo);
+            return;
+          }
+
+          const deleteBtn = e.target.closest('[data-delete-video]');
+          if (!deleteBtn) return;
+          const videoId = deleteBtn.dataset.deleteVideo;
+          const video = state.videos.find(v => v.id === videoId);
+          if (!video) return;
+
+          if (video.isPreview) {
+            showConfirmModal(
+              '確認移除暫存影片',
+              `確定要移除本機暫存預覽影片《${video.title}》嗎？`,
+              () => {
+                state.previewVideos = state.previewVideos.filter(v => v.id !== video.id);
+                if (state.editingVideoId === video.id) exitVideoEditMode();
+                refreshAllVideos();
+                showToast(`已移除暫存影片《${video.title}》`, 'info');
+              }
+            );
+            return;
+          }
+
+          if (!requireGithubTokenOrPrompt()) return;
+          showConfirmModal(
+            '確認從雲端影音目錄下架',
+            `確定要將影片《${video.title}》從雲端公開影音目錄下架嗎？`,
+            async () => {
+              await handleCloudDeleteVideo(video);
+            }
+          );
         });
       }
 
@@ -2976,10 +3705,12 @@
         loadSavedGithubToken();
         bindEvents();
         updateFolderPathHint();
-        await refreshAllBooks(null, { reloadJson: true });
+        await Promise.all([
+          refreshAllBooks(null, { reloadJson: true }),
+          refreshAllVideos({ reloadJson: true })
+        ]);
       }
 
-      // 啟動應用程式
       window.addEventListener('DOMContentLoaded', init);
     })();
   </script>
