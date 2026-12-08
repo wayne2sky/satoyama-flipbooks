@@ -76,13 +76,18 @@ def parse_folder_name(folder_name: str) -> tuple[str, str, str]:
     return DEFAULT_TYPE, DEFAULT_SPEC, folder_name
 
 
-def load_meta_json(book_dir: Path) -> dict[str, str]:
-    """讀取子資料夾內選填的 meta.json 欄位。"""
-    meta_fields = {
+def load_meta_json(book_dir: Path) -> dict[str, Any]:
+    """讀取子資料夾內選填的 meta.json 欄位（支援雲端後台同步的覆寫設定與下架標記）。"""
+    meta_fields: dict[str, Any] = {
+        "title": "",
+        "type": "",
+        "spec": "",
         "description": "",
         "subsidyUnit": "",
         "executingUnit": "",
         "publishingUnit": "",
+        "hidden": False,
+        "pages": None,
     }
     meta_path = book_dir / "meta.json"
     if not meta_path.is_file():
@@ -92,10 +97,24 @@ def load_meta_json(book_dir: Path) -> dict[str, str]:
         with meta_path.open("r", encoding="utf-8-sig") as f:
             data = json.load(f)
         if isinstance(data, dict):
-            for key in meta_fields:
+            for key in (
+                "title",
+                "type",
+                "spec",
+                "description",
+                "subsidyUnit",
+                "executingUnit",
+                "publishingUnit",
+            ):
                 val = data.get(key)
                 if val is not None:
                     meta_fields[key] = str(val).strip()
+            if isinstance(data.get("hidden"), bool):
+                meta_fields["hidden"] = data["hidden"]
+            if isinstance(data.get("pages"), list):
+                meta_fields["pages"] = [
+                    str(p).strip() for p in data["pages"] if str(p).strip()
+                ]
         else:
             print(f"  [警告] {meta_path.relative_to(ROOT_DIR)} 內容不是 JSON 物件，已略過。")
     except Exception as exc:
@@ -133,10 +152,20 @@ def convert_image_to_webp(src_path: Path, dst_path: Path) -> bool:
         return False
 
 
-def process_book_folder(book_dir: Path) -> tuple[dict[str, Any], int, int]:
-    """處理單一書籍子資料夾，回傳 (書籍資料字典, 新轉檔數量, 跳過轉檔數量)。"""
+def process_book_folder(book_dir: Path) -> tuple[dict[str, Any] | None, int, int]:
+    """處理單一書籍子資料夾，回傳 (書籍資料字典或 None, 新轉檔數量, 跳過轉檔數量)。"""
     book_type, book_spec, book_title = parse_folder_name(book_dir.name)
     meta = load_meta_json(book_dir)
+
+    # 若 meta.json 有雲端後台儲存的標題、類型或規格覆寫值，優先採用
+    if meta["title"]:
+        book_title = meta["title"]
+    if meta["type"] in VALID_TYPES:
+        book_type = meta["type"]
+    if meta["spec"]:
+        norm_meta_spec = VALID_SPECS.get(meta["spec"].upper()) or VALID_SPECS.get(meta["spec"])
+        if norm_meta_spec:
+            book_spec = norm_meta_spec
 
     converted_count = 0
     skipped_count = 0
@@ -157,6 +186,11 @@ def process_book_folder(book_dir: Path) -> tuple[dict[str, Any], int, int]:
                 if convert_image_to_webp(file_path, target_webp):
                     converted_count += 1
 
+    # 若於雲端後台標記為下架隱藏，保留所有原始與轉檔圖片，但不列入公開 books.json
+    if meta["hidden"]:
+        print(f"  - [已下架隱藏] 《{book_title}》：依 meta.json 設定略過公開目錄（圖片完整保留）")
+        return None, converted_count, skipped_count
+
     # 2. 收集所有 WebP 圖片並依自然數字順序排序
     webp_files = sorted(
         (
@@ -169,7 +203,12 @@ def process_book_folder(book_dir: Path) -> tuple[dict[str, Any], int, int]:
         key=lambda p: natural_sort_key(p.name),
     )
 
-    pages = [p.relative_to(ROOT_DIR).as_posix() for p in webp_files]
+    available_posix = {p.relative_to(ROOT_DIR).as_posix() for p in webp_files}
+    if meta["pages"]:
+        valid_custom_pages = [p for p in meta["pages"] if p in available_posix]
+        pages = valid_custom_pages if valid_custom_pages else [p.relative_to(ROOT_DIR).as_posix() for p in webp_files]
+    else:
+        pages = [p.relative_to(ROOT_DIR).as_posix() for p in webp_files]
 
     book_entry: dict[str, Any] = {
         "id": book_dir.name,
@@ -206,6 +245,8 @@ def build_catalog() -> None:
         entry, converted, skipped = process_book_folder(folder)
         total_converted += converted
         total_skipped += skipped
+        if entry is None:
+            continue
         catalog.append(entry)
         print(
             f"  - [{entry['type']} | {entry['spec']}] 《{entry['title']}》："
