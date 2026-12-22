@@ -190,7 +190,8 @@ def process_book_folder(book_dir: Path) -> tuple[dict[str, Any] | None, int, int
         ext = file_path.suffix.lower()
         if ext in RASTER_TO_CONVERT_EXTS:
             target_webp = file_path.with_suffix(".webp")
-            if target_webp.exists():
+            # 若同名 .webp 已存在且修改時間不早於原圖，則跳過；若原圖已更新則重新轉檔覆寫
+            if target_webp.exists() and target_webp.stat().st_mtime >= file_path.stat().st_mtime:
                 skipped_count += 1
             else:
                 if convert_image_to_webp(file_path, target_webp):
